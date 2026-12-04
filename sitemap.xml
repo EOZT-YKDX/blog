@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <!-- 首页：站点入口，更新最频繁 -->
+  <url>
+    <loc>https://ykdx.us.ci/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- 关于：时间线随站点更新同步，改动较频繁 -->
+  <url>
+    <loc>https://ykdx.us.ci/about</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- 相册：列表页展示各相册封面，一并提交封面图 -->
+  <url>
+    <loc>https://ykdx.us.ci/album</loc>
+    <lastmod>2026-11-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://ykdx.us.ci/static/img/album/ancient-town/1.webp</image:loc>
+      <image:title>正定古城</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://ykdx.us.ci/static/img/album/night-market/1.webp</image:loc>
+      <image:title>正定夜市</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://ykdx.us.ci/static/img/album/campus-scenery/1.webp</image:loc>
+      <image:title>校园风光</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://ykdx.us.ci/static/img/album/eggy/1.webp</image:loc>
+      <image:title>蛋仔-嘎达嘎达</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://ykdx.us.ci/static/img/album/east-lake/1.webp</image:loc>
+      <image:title>东湖景色</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://ykdx.us.ci/static/img/album/food/1.webp</image:loc>
+      <image:title>美食/小馋猫</image:title>
+    </image:image>
+  </url>
+
+  <!-- 作品：四个子站入口，收录项目说明页 -->
+  <url>
+    <loc>https://ykdx.us.ci/projects</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- 联系：联系方式随社交账号变动，变动不频繁 -->
+  <url>
+    <loc>https://ykdx.us.ci/contact</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- 赞助：赞助名单按时间追加，偶尔更新 -->
+  <url>
+    <loc>https://ykdx.us.ci/sponsor</loc>
+    <lastmod>2026-11-13</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>

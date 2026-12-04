@@ -1,0 +1,59 @@
+# 夜の星 · YKDX Blog — Cloudflare Pages 响应头配置
+# 站点：https://ykdx.us.ci
+
+# 全站安全响应头
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fileassets.us.ci; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'
+
+# 页面：内容随数据文件更新，交给浏览器每次协商校验
+/
+  Content-Type: text/html; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.html
+  Content-Type: text/html; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 搜索引擎文件：允许缓存一小时，避免爬虫频繁回源
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+# 数据源：页面渲染依赖最新内容，禁止使用本地缓存
+/data/*
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: no-cache
+
+# 样式与脚本：一小时内可复用，之后必须回源校验
+/static/css/*
+  Content-Type: text/css; charset=utf-8
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/static/js/*
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=3600, must-revalidate
+
+# 图片：统一缓存七天，再由扩展名补充精确的 Content-Type
+/static/img/*
+  Cache-Control: public, max-age=604800
+
+/static/img/*.webp
+  Content-Type: image/webp
+  Cache-Control: public, max-age=604800
+
+/static/img/*.png
+  Content-Type: image/png
+  Cache-Control: public, max-age=604800
+
+/static/img/*.svg
+  Content-Type: image/svg+xml
+  Cache-Control: public, max-age=604800

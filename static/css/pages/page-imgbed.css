@@ -1,0 +1,274 @@
+/* ========== 图床管理页：上传选择区 ========== */
+.imgbed-zone {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    /* 边距 */
+    padding: var(--space-40) var(--space-24);
+
+    /* 装饰：虚线框提示可点击/拖拽 */
+    border: var(--hairline) dashed var(--color-hairline-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    cursor: pointer;
+
+    /* 动画 */
+    transition: border-color var(--duration) var(--ease),
+                background-color var(--duration) var(--ease);
+}
+
+.imgbed-zone:hover,
+.imgbed-zone-drag {
+    /* 装饰 */
+    border-color: var(--color-signal);
+    background-color: var(--color-surface-lift);
+}
+
+/* 隐藏的原生文件输入：由点击/拖拽触发 */
+.imgbed-file-input {
+    /* 布局 */
+    display: none;
+}
+
+.imgbed-zone-hint {
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+/* ========== 图床管理页：预览与进度 ========== */
+.imgbed-preview {
+    /* 布局 */
+    display: flex;
+    justify-content: flex-start;
+}
+
+.imgbed-preview-image {
+    /* 大小 */
+    max-width: 100%;
+    max-height: 320px;
+
+    /* 填充方式 */
+    object-fit: contain;
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+/* 进度条轨道：细长一条，与发丝分隔线同色系 */
+.imgbed-progress {
+    /* 大小 */
+    width: 100%;
+    height: var(--space-6);
+
+    /* 装饰 */
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-lift);
+}
+
+/* 进度条填充：信号色，宽度随上传进度增长 */
+.imgbed-progress-bar {
+    /* 大小 */
+    width: 0;
+    height: 100%;
+
+    /* 装饰 */
+    border-radius: var(--radius-pill);
+    background-color: var(--color-signal);
+
+    /* 动画 */
+    transition: width 0.15s linear;
+}
+
+/* ========== 图床管理页：上传结果 ========== */
+.imgbed-result {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-12);
+
+    /* 大小 */
+    min-width: 0;
+}
+
+.imgbed-result-url {
+    /* 布局 */
+    flex: 1;
+
+    /* 边距 */
+    padding: var(--space-12) var(--space-16);
+
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text-soft);
+}
+
+/* ========== 图床管理页：通用按钮 ========== */
+.imgbed-btn {
+    /* 布局 */
+    flex: none;
+
+    /* 边距 */
+    padding: var(--space-8) var(--space-16);
+
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    letter-spacing: var(--tracking-caption);
+    text-transform: uppercase;
+
+    /* 装饰：边框常驻但透明，悬停时只换颜色，避免尺寸跳动 */
+    border: var(--hairline) solid var(--color-hairline-strong);
+    border-radius: var(--radius-pill);
+    background-color: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+
+    /* 动画 */
+    transition: color var(--duration) var(--ease),
+                border-color var(--duration) var(--ease);
+}
+
+.imgbed-btn:hover {
+    /* 装饰 */
+    border-color: var(--color-signal);
+    color: var(--color-signal);
+}
+
+.imgbed-btn:disabled {
+    /* 装饰 */
+    border-color: var(--color-hairline);
+    color: var(--color-text-dim);
+    cursor: default;
+}
+
+/* ========== 图床管理页：解锁状态栏 ========== */
+.imgbed-lock-row {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    /* 间距 */
+    gap: var(--space-12);
+
+    /* 边距 */
+    padding: var(--space-24) 0 var(--space-8);
+}
+
+/* ========== 图床管理页：删除区 / 口令输入区 ========== */
+.imgbed-delete-row,
+.imgbed-password-row {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-12);
+}
+
+.imgbed-delete-input,
+.imgbed-password-input {
+    /* 布局 */
+    flex: 1;
+
+    /* 大小 */
+    min-width: 0;
+
+    /* 边距 */
+    padding: var(--space-12) var(--space-16);
+
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: 1.6;
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-lift);
+    color: var(--color-text);
+
+    /* 动画 */
+    transition: border-color var(--duration) var(--ease);
+}
+
+.imgbed-delete-input::placeholder,
+.imgbed-password-input::placeholder {
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+.imgbed-delete-input:focus,
+.imgbed-password-input:focus {
+    /* 装饰 */
+    outline: none;
+    border-color: var(--color-signal);
+}
+
+/* ========== 图床管理页：状态提示 ========== */
+.imgbed-message {
+    /* 大小 */
+    min-height: var(--text-row);
+
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+
+    /* 装饰 */
+    color: var(--color-text-muted);
+}
+
+.imgbed-error {
+    /* 装饰 */
+    color: var(--color-status);
+}
+
+.imgbed-success {
+    /* 装饰 */
+    color: var(--color-signal);
+}
+
+/* ========== 响应式：图床管理页 ========== */
+@media screen and (max-width: 768px) {
+    .imgbed-result,
+    .imgbed-delete-row,
+    .imgbed-password-row {
+        /* 布局：窄屏改为上下堆叠 */
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .imgbed-btn {
+        /* 布局：按钮靠左，避免撑满整行 */
+        align-self: flex-start;
+    }
+
+    .imgbed-zone {
+        /* 边距 */
+        padding: var(--space-32) var(--space-20);
+    }
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>评论审核 · 夜の星</title>
+    <link rel="stylesheet" href="./comments.css">
+</head>
+<body>
+    <header class="admin-bar">
+        <p class="admin-title">评论审核</p>
+        <button id="refreshBtn" class="admin-btn is-refresh" type="button">刷新</button>
+    </header>
+
+    <nav class="admin-tabs" id="tabs" aria-label="评论状态筛选">
+        <button type="button" data-status="pending" class="tab is-active">待审核</button>
+        <button type="button" data-status="approved" class="tab">已通过</button>
+        <button type="button" data-status="spam" class="tab">垃圾</button>
+        <button type="button" data-status="all" class="tab">全部</button>
+    </nav>
+
+    <main class="admin-list" id="list" aria-live="polite"></main>
+
+    <p class="admin-status" id="status" role="status"></p>
+
+    <script src="./comments.js"></script>
+</body>
+</html>

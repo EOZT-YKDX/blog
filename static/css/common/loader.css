@@ -1,0 +1,753 @@
+/* ========== 页面初始化加载层 ========== */
+html.is-loading {
+    /* 加载期间禁止滚动 */
+    overflow: hidden;
+}
+
+.page-loader {
+    /* 定位 */
+    top: 0;
+    left: 0;
+    position: fixed;
+
+    /* 大小 */
+    width: 100%;
+    height: 100%;
+
+    /* 层级 */
+    z-index: 9999;
+
+    /* 布局：骨架屏从顶部开始排布 */
+    display: block;
+
+    /* 装饰：隐藏溢出，只展示首屏骨架 */
+    overflow: hidden;
+
+    /* 装饰：纯深色覆盖，不使用模糊与光晕 */
+    background-color: var(--color-canvas);
+
+    /* 动画 */
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--duration-slow) var(--ease),
+                visibility var(--duration-slow) var(--ease);
+}
+
+.page-loader.hide {
+    /* 装饰 */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* ========== 骨架屏：按真实内容摆灰色占位块 ========== */
+.skel {
+    /* 大小 */
+    width: 100%;
+    height: 100%;
+
+    /* 装饰 */
+    overflow: hidden;
+}
+
+/* 与真实页面同宽的容器，保证占位块与内容对齐 */
+.skel-shell {
+    /* 布局 */
+    width: 100%;
+    max-width: var(--page-max-width);
+    margin: 0 auto;
+    padding: 0 var(--page-padding);
+}
+
+/* 灰色占位块：所有骨架元素的基础 */
+.sk {
+    /* 定位：为扫光层提供定位上下文 */
+    position: relative;
+
+    /* 布局 */
+    display: block;
+
+    /* 装饰 */
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-lift);
+}
+
+/* 半透明扫光：只动位移，交给显卡合成 */
+.sk::after {
+    /* 定位 */
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    /* 大小 */
+    width: 100%;
+    height: 100%;
+
+    /* 装饰：一道中间亮、两端透明的光带 */
+    content: "";
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.09) 50%, transparent 100%);
+
+    /* 动画：从左往右匀速平移，一直重复 */
+    transform: translateX(-100%);
+    animation: skShine 1.6s linear infinite;
+
+    /* 渲染：提升到合成层，交给显卡 */
+    will-change: transform;
+}
+
+@keyframes skShine {
+    to {
+        /* 动画 */
+        transform: translateX(100%);
+    }
+}
+
+/* ========== 顶栏占位 ========== */
+.skel-nav {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-16);
+
+    /* 大小 */
+    height: var(--nav-height);
+    padding: 0 var(--nav-padding);
+
+    /* 装饰 */
+    border-bottom: var(--hairline) solid var(--color-hairline);
+}
+
+.sk-avatar {
+    /* 布局 */
+    flex: none;
+
+    /* 大小 */
+    width: var(--space-40);
+    height: var(--space-40);
+
+    /* 装饰 */
+    border-radius: 50%;
+}
+
+.sk-nav-text {
+    /* 大小：与导航标题一致（9 个汉字 × 15px，行高 1.6） */
+    width: calc(var(--text-body) * 9);
+    height: calc(var(--text-body) * 1.6);
+}
+
+.skel-nav-links {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-16);
+    margin-left: auto;
+}
+
+.sk-nav-link {
+    /* 大小：与导航链接一致（2 个汉字 × 15px，行高 1.6） */
+    width: calc(var(--text-body) * 2);
+    height: calc(var(--text-body) * 1.6);
+}
+
+.sk-nav-icon {
+    /* 布局 */
+    flex: none;
+
+    /* 大小 */
+    width: var(--space-40);
+    height: var(--space-40);
+
+    /* 装饰：与导航图标按钮同圆角 */
+    border-radius: var(--radius-md);
+}
+
+/* 图标按钮组：仅搜索 / 菜单两个按钮，靠右紧排 */
+.skel-nav-icons {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-8);
+    margin-left: auto;
+}
+
+/* ========== 首页首屏占位：左文右窗 ========== */
+.skel-hero {
+    /* 布局 */
+    display: grid;
+    grid-template-columns: minmax(0, var(--hero-copy-width)) minmax(0, 1fr);
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--hero-gap);
+
+    /* 大小 */
+    min-height: calc(100svh - var(--nav-height));
+    padding: var(--space-40) 0;
+}
+
+.skel-hero-copy {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    /* 间距：与首屏标题 / 引言 / 按钮之间的 40px 间距一致 */
+    gap: var(--space-40);
+}
+
+.sk-title {
+    /* 大小：与首屏主视觉一致（「夜の星」约 2.5 个字宽 × 字号，字号 × 1.05 行高） */
+    width: calc(clamp(56px, 7vw, 108px) * 2.5);
+    height: calc(clamp(56px, 7vw, 108px) * var(--leading-title));
+}
+
+.sk-line {
+    /* 大小：与正文行一致（15px × 1.9 行高） */
+    width: 100%;
+    height: calc(var(--text-body) * 1.9);
+}
+
+.sk-line-lead {
+    /* 大小：与引言行一致（17px × 1.9 行高） */
+    height: calc(var(--text-lead) * var(--leading-lead));
+}
+
+.sk-line-short {
+    /* 大小 */
+    width: 62%;
+}
+
+.sk-line-mid {
+    /* 大小 */
+    width: 80%;
+}
+
+.sk-btn {
+    /* 大小 */
+    width: var(--explore-min-width);
+    height: var(--explore-height);
+
+    /* 装饰 */
+    border-radius: var(--radius-pill);
+}
+
+/* ========== 更新窗口占位 ========== */
+.skel-window {
+    /* 装饰 */
+    overflow: hidden;
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.sk-window-bar {
+    /* 大小：与窗口标题栏一致（上下内边距 20px + 12px × 1.6 标题行高） */
+    height: calc(var(--space-20) * 2 + var(--text-window) * 1.6);
+
+    /* 装饰 */
+    border-radius: 0;
+    border-bottom: var(--hairline) solid var(--color-hairline);
+    background-color: var(--color-surface);
+}
+
+.sk-window-row {
+    /* 大小：与更新行一致（上下内边距 24px + 15px × 1.6 正文行高） */
+    height: calc(var(--space-24) * 2 + var(--text-body) * 1.6);
+
+    /* 装饰 */
+    border-radius: 0;
+    border-bottom: var(--hairline) solid var(--color-hairline);
+    background-color: var(--color-surface);
+}
+
+/* ========== 区块标题 + 卡片网格占位 ========== */
+.skel-section {
+    /* 边距 */
+    padding-top: var(--space-40);
+}
+
+.sk-label {
+    /* 大小：与标签行一致（11px × 1.6 行高） */
+    width: 96px;
+    height: calc(var(--text-caption) * 1.6);
+}
+
+.skel-grid {
+    /* 布局 */
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+
+    /* 间距 */
+    gap: var(--space-32);
+
+    /* 边距 */
+    margin-top: var(--space-24);
+}
+
+.skel-card {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    /* 边距 */
+    padding: var(--space-32);
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+/* 工具 / 小游戏卡片：内边距比作品卡片收紧一档 */
+.skel-card-compact {
+    /* 边距 */
+    padding: var(--space-24);
+}
+
+.sk-type {
+    /* 大小：与卡片类型标签一致（11px × 1.6 行高） */
+    width: 64px;
+    height: calc(var(--text-caption) * 1.6);
+}
+
+.sk-name {
+    /* 大小：与卡片标题一致（clamp(22px, 2vw, 30px) × 1.2 行高） */
+    width: 56%;
+    height: calc(clamp(22px, 2vw, 30px) * 1.2);
+}
+
+.sk-desc {
+    /* 大小：与卡片描述行一致（13px × 1.9 行高） */
+    width: 100%;
+    height: calc(var(--text-row) * 1.9);
+}
+
+.sk-desc-short {
+    /* 大小 */
+    width: 82%;
+}
+
+/* meta 行占位：与卡片来源 / 年份 + 状态一致 */
+.sk-meta {
+    /* 布局 */
+    display: flex;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-12);
+}
+
+.sk-meta-item {
+    /* 大小：与 meta 文本一致（11px × 1.6 行高） */
+    width: 64px;
+    height: calc(var(--text-caption) * 1.6);
+}
+
+.sk-meta-item-short {
+    /* 大小 */
+    width: 40px;
+}
+
+/* 技术栈 chip 占位：与 stack-chip 一致 */
+.sk-stack {
+    /* 布局 */
+    display: flex;
+    flex-wrap: wrap;
+
+    /* 间距 */
+    gap: var(--space-8);
+}
+
+.sk-chip {
+    /* 大小：与技术栈标签一致（上下内边距 6px + 13px × 1.6 + 边框） */
+    width: 60px;
+    height: calc(var(--space-6) * 2 + var(--text-row) * 1.6 + var(--hairline) * 2);
+
+    /* 装饰 */
+    border-radius: var(--radius-pill);
+}
+
+.sk-more {
+    /* 大小：与详情入口一致（上下内边距 12px + 标签行高 + 边框） */
+    width: 88px;
+    height: calc(var(--space-12) * 2 + var(--text-caption) * 1.6 + var(--hairline) * 2);
+
+    /* 边距：把详情入口推到底部，与真实卡片一致 */
+    margin-top: auto;
+
+    /* 装饰 */
+    border-radius: var(--radius-pill);
+}
+
+/* 作品卡片内部间距：与 .project-card 的 margin 逐项对齐 */
+.skel-card .sk-name {
+    /* 边距 */
+    margin-top: var(--space-24);
+}
+
+.skel-card .sk-desc {
+    /* 大小：与卡片描述一致（13px × 1.9 行高 × 2 行） */
+    height: calc(var(--text-row) * 1.9 * 2);
+
+    /* 边距 */
+    margin-top: var(--space-16);
+    margin-bottom: var(--space-24);
+}
+
+.skel-card .sk-meta {
+    /* 边距 */
+    margin-top: var(--space-12);
+}
+
+.skel-card .sk-stack {
+    /* 边距 */
+    margin-top: var(--space-16);
+}
+
+/* 作品页：详情入口紧贴技术栈下方 16px，而非推到底部 */
+.skel-card-projects {
+    /* 边距 */
+    padding-bottom: var(--space-16);
+}
+
+.skel-card-projects .sk-more {
+    /* 边距 */
+    margin-top: var(--space-16);
+}
+
+/* 工具 / 小游戏卡片内部间距：与 .tool-card / .game-card 的 margin 逐项对齐 */
+.skel-card-compact .sk-name {
+    /* 边距 */
+    margin-top: var(--space-20);
+}
+
+.skel-card-compact .sk-desc {
+    /* 大小：与卡片描述一致（13px × 1.9 行高 × 2 行） */
+    height: calc(var(--text-row) * 1.9 * 2);
+
+    /* 边距 */
+    margin-top: var(--space-12);
+    margin-bottom: 0;
+}
+
+.skel-card-compact .sk-meta {
+    /* 边距 */
+    margin-top: var(--space-12);
+}
+
+.skel-card-compact .sk-stack {
+    /* 边距 */
+    margin-top: var(--space-20);
+}
+
+.skel-card-compact .sk-more {
+    /* 大小 */
+    height: calc(var(--space-8) * 2 + var(--text-caption) * 1.6 + var(--hairline) * 2);
+
+    /* 边距 */
+    margin-top: var(--space-16);
+}
+
+/* ========== 内页首屏占位：标签 / 标题 / 引言 ========== */
+.skel-page-hero {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    /* 间距 */
+    gap: var(--space-24);
+
+    /* 边距：与内页首屏同一份纵向留白 */
+    padding: calc(var(--nav-height) + var(--hero-padding-y)) 0 var(--space-40);
+}
+
+.sk-page-title {
+    /* 大小：与内页主视觉一致（字号 × 1.05 行高） */
+    width: 56%;
+    height: calc(clamp(36px, 5vw, 72px) * var(--leading-title));
+}
+
+.skel-page-hero .sk-line-lead {
+    /* 边距：补足标题到引言的 32px 间距（骨架 gap 为 24px） */
+    margin-top: var(--space-8);
+}
+
+/* ========== 内页区块占位：左标签、右正文 ========== */
+.skel-block {
+    /* 布局 */
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+
+    /* 间距 */
+    gap: var(--space-40);
+
+    /* 边距 */
+    padding: var(--space-56) 0;
+
+    /* 装饰 */
+    border-top: var(--hairline) solid var(--color-hairline);
+}
+
+.skel-block-aside {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    /* 间距 */
+    gap: var(--space-12);
+}
+
+.sk-block-title {
+    /* 大小：与区块标题一致（clamp(20px, 1.8vw, 26px) × 1.3 行高） */
+    width: 72%;
+    height: calc(clamp(20px, 1.8vw, 26px) * 1.3);
+}
+
+.skel-block-body {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-20);
+
+    /* 大小：允许内部网格收缩，避免被内容撑宽 */
+    min-width: 0;
+}
+
+/* ========== 分类区块占位：标题 + 卡片网格（工具 / 小游戏） ========== */
+.skel-categories {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距：与真实分类列表的分组间距一致 */
+    gap: var(--space-56);
+}
+
+.skel-category {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-20);
+}
+
+.skel-category .skel-grid {
+    /* 边距：分类内由 gap 控制，去掉网格自带的外边距 */
+    margin-top: 0;
+}
+
+.sk-category-label {
+    /* 大小：与分类标签一致（11px × 1.6 行高） */
+    width: 120px;
+    height: calc(var(--text-caption) * 1.6);
+}
+
+/* ========== 单列区块占位：无侧栏，正文独占一行 ========== */
+.skel-block-single {
+    /* 布局 */
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* ========== 两列网格占位：赞助二维码两两并排 ========== */
+.skel-grid-2 {
+    /* 布局 */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ========== 相册卡片占位：封面紧贴顶部，下方信息 ========== */
+/* 区块正文内的网格：真实 .block-body 内网格贴顶，无额外外边距 */
+.skel-block-body .skel-grid {
+    margin-top: 0;
+}
+
+/* 相册网格占位：与 .album-grid 一致，间距比作品网格更紧凑 */
+.skel-grid-album {
+    gap: var(--space-24);
+}
+
+.skel-album-card {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 装饰 */
+    overflow: hidden;
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.sk-cover {
+    /* 大小：与相册封面同比例 */
+    width: 100%;
+    aspect-ratio: 4 / 3;
+
+    /* 装饰 */
+    border-radius: 0;
+}
+
+.sk-album-info {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-8);
+
+    /* 边距 */
+    padding: var(--space-20);
+}
+
+/* 相册卡片：标题占位按相册标题尺寸，比作品标题矮一档 */
+.skel-album-card .sk-name {
+    /* 大小：与相册标题一致（clamp(18px, 1.5vw, 22px) × 1.3 行高） */
+    height: calc(clamp(18px, 1.5vw, 22px) * 1.3);
+}
+
+/* ========== 赞助卡片占位：方形二维码居中，下方标签 ========== */
+.skel-sponsor-card {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-20);
+
+    /* 边距 */
+    padding: var(--space-32);
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.sk-square {
+    /* 大小：与赞助二维码同比例 */
+    width: 100%;
+    max-width: 260px;
+    aspect-ratio: 1 / 1;
+
+    /* 装饰 */
+    border-radius: var(--radius-sm);
+}
+
+/* ========== 联系方式列表占位：标签 / 内容 / 操作 ========== */
+.skel-contact-list {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--hairline);
+
+    /* 装饰 */
+    background-color: var(--color-hairline);
+    list-style: none;
+}
+
+.skel-contact-row {
+    /* 布局 */
+    display: grid;
+    grid-template-columns: minmax(0, 120px) minmax(0, 1fr) auto;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-24);
+
+    /* 边距 */
+    padding: var(--space-24);
+
+    /* 装饰 */
+    background-color: var(--color-surface);
+}
+
+.skel-contact-main {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-8);
+
+    /* 大小 */
+    min-width: 0;
+}
+
+.sk-action {
+    /* 大小：与复制按钮一致（上下内边距 8px + 标签行高 + 边框） */
+    width: 64px;
+    height: calc(var(--space-8) * 2 + var(--text-caption) * 1.6 + var(--hairline) * 2);
+
+    /* 装饰 */
+    border-radius: var(--radius-pill);
+}
+
+/* ========== 减少动态：关闭扫光，保留静态骨架 ========== */
+@media (prefers-reduced-motion: reduce) {
+    .sk::after {
+        /* 动画 */
+        animation: none;
+    }
+}
+
+/* ========== 响应式：窄屏堆叠 ========== */
+@media screen and (max-width: 1024px) {
+    .skel-block {
+        /* 布局 */
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .skel-grid {
+        /* 布局 */
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .skel-grid {
+        /* 间距：单列后收紧，与 .work-grid / .album-grid 一致 */
+        gap: var(--space-16);
+    }
+
+    .skel-hero {
+        /* 布局 */
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .skel-grid {
+        /* 布局 */
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .skel-contact-row {
+        /* 布局 */
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+
+        /* 间距 */
+        gap: var(--space-12);
+
+        /* 边距 */
+        padding: var(--space-20);
+    }
+
+    .sk-action {
+        /* 布局：按钮靠左，避免撑满整行 */
+        justify-self: start;
+    }
+}

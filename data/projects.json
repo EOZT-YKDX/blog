@@ -1,0 +1,49 @@
+{
+    "projects": {
+        "label": "projects / 作品",
+        "title": "做过的东西，都在这里",
+        "lead": "有的已经上线，有的还在路上。留下来的目的，是让自己知道时间花在了哪里。",
+        "items": [
+            {
+                "id": "mail",
+                "type": "01 / Service",
+                "title": "邮箱服务",
+                "desc": "基于 Cloud Mail 搭建的邮箱服务页面，用来接收站点通知与私人邮件，注重通信安全与隐私。",
+                "year": "2026",
+                "status": "已上线",
+                "stack": ["Cloud Mail", "DNS", "Nginx"],
+                "link": "https://mail.ykdx.us.ci"
+            },
+            {
+                "id": "tools",
+                "type": "02 / Tool",
+                "title": "开源工具",
+                "desc": "一组面向开发者的效率工具，把日常重复的小事收进命令行，省下的时间用来做更值得做的事。",
+                "year": "2026",
+                "status": "已上线",
+                "stack": ["HTML", "CSS", "JavaScript"],
+                "link": "https://tools.ykdx.us.ci"
+            },
+            {
+                "id": "game",
+                "type": "03 / Game",
+                "title": "小游戏",
+                "desc": "基于 JavaScript 的小游戏合集，规则简单，上手即玩，给闲暇时间一点消遣。",
+                "year": "2026",
+                "status": "已上线",
+                "stack": ["HTML", "CSS", "JavaScript"],
+                "link": "https://games.ykdx.us.ci"
+            },
+            {
+                "id": "personality",
+                "type": "04 / App",
+                "title": "性格测试",
+                "desc": "情感人设、MBTI 人格等多类型性格测试，纯前端实现，所有计算均在本地完成，不上传任何个人信息。",
+                "year": "2026",
+                "status": "已上线",
+                "stack": ["HTML", "CSS", "JavaScript"],
+                "link": "https://personality.ykdx.us.ci"
+            }
+        ]
+    }
+}

@@ -1,0 +1,422 @@
+/* ========== 联系页：联系方式列表 ========== */
+.contact-list {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--hairline);
+
+    /* 装饰 */
+    background-color: var(--color-hairline);
+    list-style: none;
+}
+
+.contact-row {
+    /* 定位：带 hash 进入时兜底避让固定导航，JS 定位失败也不会被导航遮住 */
+    scroll-margin-top: calc(var(--nav-height) + var(--space-24));
+
+    /* 布局 */
+    display: grid;
+    grid-template-columns: minmax(0, 120px) minmax(0, 1fr) auto;
+    align-items: center;
+
+    /* 间距 */
+    gap: var(--space-24);
+
+    /* 边距 */
+    padding: var(--space-24);
+
+    /* 装饰 */
+    background-color: var(--color-surface);
+
+    /* 动画 */
+    transition: background-color var(--duration) var(--ease);
+}
+
+.contact-row:hover {
+    /* 装饰 */
+    background-color: var(--color-surface-lift);
+}
+
+.contact-label {
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+/* 行首图标：与标签文字同色，仅作识别用 */
+.contact-icon {
+    /* 大小 */
+    width: 14px;
+    height: 14px;
+
+    /* 填充方式 */
+    object-fit: contain;
+
+    /* 装饰 */
+    opacity: var(--opacity-soft);
+}
+
+.contact-main {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-8);
+
+    /* 大小 */
+    min-width: 0;
+}
+
+.contact-value {
+    /* 文本 */
+    font-size: var(--text-body);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+
+    /* 装饰：仅作展示，不可点击跳转 */
+    color: var(--color-text);
+}
+
+.contact-note {
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+.contact-action {
+    /* 布局 */
+    flex: none;
+
+    /* 边距 */
+    padding: var(--space-8) var(--space-16);
+
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    letter-spacing: var(--tracking-caption);
+    text-transform: uppercase;
+
+    /* 装饰：边框常驻但透明，悬停时只换颜色，避免尺寸跳动 */
+    border: var(--hairline) solid var(--color-hairline-strong);
+    border-radius: var(--radius-pill);
+    background-color: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+
+    /* 动画 */
+    transition: color var(--duration) var(--ease),
+                border-color var(--duration) var(--ease);
+}
+
+.contact-action:hover {
+    /* 装饰 */
+    border-color: var(--color-signal);
+    color: var(--color-signal);
+}
+
+.contact-footnote {
+    /* 边距 */
+    margin-top: var(--space-24);
+
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+/* ========== 联系页：评论区块 ========== */
+.comment-list {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--hairline);
+
+    /* 装饰 */
+    background-color: var(--color-hairline);
+    list-style: none;
+}
+
+.comment-item {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-12);
+
+    /* 边距 */
+    padding: var(--space-20) var(--space-24);
+
+    /* 装饰 */
+    background-color: var(--color-surface);
+}
+
+.comment-head {
+    /* 布局 */
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+
+    /* 间距 */
+    gap: var(--space-12);
+}
+
+.comment-author {
+    /* 文本 */
+    font-size: var(--text-body);
+    font-weight: 400;
+
+    /* 装饰 */
+    color: var(--color-text);
+}
+
+/* 带网站的昵称转为链接，与正文同色，悬停时点出信号色 */
+a.comment-author {
+    /* 装饰 */
+    text-decoration: none;
+
+    /* 动画 */
+    transition: color var(--duration) var(--ease);
+}
+
+a.comment-author:hover {
+    /* 装饰 */
+    color: var(--color-signal);
+}
+
+.comment-time {
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    letter-spacing: var(--tracking-caption);
+
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+.comment-content {
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+
+    /* 装饰 */
+    color: var(--color-text-muted);
+}
+
+.comment-empty {
+    /* 边距 */
+    padding: var(--space-24);
+
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+
+    /* 装饰 */
+    background-color: var(--color-surface);
+    color: var(--color-text-dim);
+}
+
+.comment-form {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-20);
+
+    /* 边距 */
+    padding: var(--space-24);
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.comment-field {
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 间距 */
+    gap: var(--space-8);
+}
+
+.comment-field-label {
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    letter-spacing: var(--tracking-caption);
+
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+.comment-input,
+.comment-textarea {
+    /* 大小 */
+    width: 100%;
+
+    /* 边距 */
+    padding: var(--space-12) var(--space-16);
+
+    /* 文本 */
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: 1.6;
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-lift);
+    color: var(--color-text);
+
+    /* 动画 */
+    transition: border-color var(--duration) var(--ease);
+}
+
+.comment-input::placeholder,
+.comment-textarea::placeholder {
+    /* 装饰 */
+    color: var(--color-text-dim);
+}
+
+.comment-input:focus,
+.comment-textarea:focus {
+    /* 装饰 */
+    outline: none;
+    border-color: var(--color-signal);
+}
+
+.comment-textarea {
+    /* 大小 */
+    min-height: 120px;
+
+    /* 填充方式 */
+    resize: vertical;
+}
+
+/* 蜜罐字段：移出可视区域，真人不可见，机器人仍会误填 */
+.comment-honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.comment-turnstile {
+    /* 大小：预留最小高度，避免验证框异步挂载时页面跳动 */
+    min-height: 65px;
+}
+
+.comment-form-message {
+    /* 大小 */
+    min-height: var(--text-row);
+
+    /* 文本 */
+    font-size: var(--text-row);
+    font-weight: 400;
+    line-height: 1.9;
+
+    /* 装饰 */
+    color: var(--color-text-muted);
+}
+
+.comment-form-error {
+    /* 装饰 */
+    color: var(--color-status);
+}
+
+.comment-form-success {
+    /* 装饰 */
+    color: var(--color-signal);
+}
+
+.comment-submit {
+    /* 布局 */
+    align-self: flex-start;
+
+    /* 边距 */
+    padding: var(--space-12) var(--space-24);
+
+    /* 文本 */
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    letter-spacing: var(--tracking-caption);
+    text-transform: uppercase;
+
+    /* 装饰 */
+    border: var(--hairline) solid var(--color-hairline-strong);
+    border-radius: var(--radius-pill);
+    background-color: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+
+    /* 动画 */
+    transition: color var(--duration) var(--ease),
+                border-color var(--duration) var(--ease);
+}
+
+.comment-submit:hover {
+    /* 装饰 */
+    border-color: var(--color-signal);
+    color: var(--color-signal);
+}
+
+.comment-submit:disabled {
+    /* 装饰 */
+    border-color: var(--color-hairline);
+    color: var(--color-text-dim);
+    cursor: default;
+}
+
+/* ========== 响应式：联系页 ========== */
+@media screen and (max-width: 768px) {
+    .contact-row {
+        /* 布局 */
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+
+        /* 间距 */
+        gap: var(--space-12);
+
+        /* 边距 */
+        padding: var(--space-20);
+    }
+
+    .contact-action {
+        /* 布局：按钮靠左，避免撑满整行 */
+        justify-self: start;
+    }
+
+    .comment-item {
+        /* 边距 */
+        padding: var(--space-16);
+    }
+
+    .comment-form {
+        /* 边距 */
+        padding: var(--space-20);
+    }
+}

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="description" content="夜の星 - 相册 / 记录走过的风景与日常">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#0a0a0b"> <!-- 浏览器界面颜色，与画布同色 -->
+
+        <link rel="canonical" href="https://ykdx.us.ci/album"> <!-- 规范链接：与 sitemap 保持一致的干净 URL -->
+
+        <meta property="og:type" content="website"> <!-- Open Graph：页面类型 -->
+        <meta property="og:site_name" content="夜の星"> <!-- Open Graph：站点名 -->
+        <meta property="og:locale" content="zh_CN"> <!-- Open Graph：语言地区 -->
+        <meta property="og:url" content="https://ykdx.us.ci/album"> <!-- Open Graph：页面地址 -->
+        <meta property="og:title" content="相册 · 夜の星"> <!-- Open Graph：分享标题 -->
+        <meta property="og:description" content="夜の星 - 相册 / 记录走过的风景与日常"> <!-- Open Graph：分享描述 -->
+        <meta property="og:image" content="https://ykdx.us.ci/static/img/avatar/avatar.png"> <!-- Open Graph：分享配图 -->
+        <meta property="og:image:width" content="2136"> <!-- Open Graph：配图宽度 -->
+        <meta property="og:image:height" content="2136"> <!-- Open Graph：配图高度 -->
+        <meta property="og:image:alt" content="夜の星 头像"> <!-- Open Graph：配图说明 -->
+
+        <link rel="stylesheet" href="./static/css/common/loader.css"> <!-- 页面加载器样式 -->
+        <link rel="stylesheet" href="./static/css/common/init.css"> <!-- 初始化样式与设计 Token -->
+        <link rel="stylesheet" href="./static/css/common/nav.css"> <!-- 导航栏样式 -->
+
+        <link rel="stylesheet" href="./static/css/common/base.css"> <!-- 全站基础样式：作品网格与页脚 -->
+        <link rel="stylesheet" href="./static/css/pages/page-common.css"> <!-- 内页公共样式：首屏与区块骨架 -->
+        <link rel="stylesheet" href="./static/css/pages/page-album.css"> <!-- 相册页样式 -->
+
+        <link rel="icon" href="./static/img/avatar/avatar.png" type="image/png"> <!-- 网站图标 -->
+        <title>相册 · 夜の星</title>
+    </head>
+    <body data-page="album">
+        <!-- 页面加载器 -->
+        <div class="page-loader" id="pageLoader">
+            <div class="skel">
+                <div class="skel-nav">
+                    <div class="sk sk-avatar"></div>
+                    <div class="sk sk-nav-text"></div>
+                    <div class="skel-nav-links">
+                        <div class="sk sk-nav-link"></div>
+                        <div class="sk sk-nav-link"></div>
+                        <div class="sk sk-nav-link"></div>
+                        <div class="sk sk-nav-link"></div>
+                        <div class="sk sk-nav-link"></div>
+                        <div class="sk sk-nav-link"></div>
+                    </div>
+                </div>
+
+                <div class="skel-shell">
+                    <div class="skel-page-hero">
+                        <div class="sk sk-label"></div>
+                        <div class="sk sk-page-title"></div>
+                        <div class="sk sk-line-lead sk-line-mid"></div>
+                    </div>
+
+                    <div class="skel-block skel-block-single">
+                        <div class="skel-block-body">
+                            <div class="skel-grid skel-grid-album">
+                                <div class="skel-album-card">
+                                    <div class="sk sk-cover"></div>
+                                    <div class="sk-album-info">
+                                        <div class="sk sk-name"></div>
+                                        <div class="sk sk-label"></div>
+                                        <div class="sk sk-desc sk-desc-short"></div>
+                                    </div>
+                                </div>
+                                <div class="skel-album-card">
+                                    <div class="sk sk-cover"></div>
+                                    <div class="sk-album-info">
+                                        <div class="sk sk-name"></div>
+                                        <div class="sk sk-label"></div>
+                                        <div class="sk sk-desc sk-desc-short"></div>
+                                    </div>
+                                </div>
+                                <div class="skel-album-card">
+                                    <div class="sk sk-cover"></div>
+                                    <div class="sk-album-info">
+                                        <div class="sk sk-name"></div>
+                                        <div class="sk sk-label"></div>
+                                        <div class="sk sk-desc sk-desc-short"></div>
+                                    </div>
+                                </div>
+                                <div class="skel-album-card">
+                                    <div class="sk sk-cover"></div>
+                                    <div class="sk-album-info">
+                                        <div class="sk sk-name"></div>
+                                        <div class="sk sk-label"></div>
+                                        <div class="sk sk-desc sk-desc-short"></div>
+                                    </div>
+                                </div>
+                                <div class="skel-album-card">
+                                    <div class="sk sk-cover"></div>
+                                    <div class="sk-album-info">
+                                        <div class="sk sk-name"></div>
+                                        <div class="sk sk-label"></div>
+                                        <div class="sk sk-desc sk-desc-short"></div>
+                                    </div>
+                                </div>
+                                <div class="skel-album-card">
+                                    <div class="sk sk-cover"></div>
+                                    <div class="sk-album-info">
+                                        <div class="sk sk-name"></div>
+                                        <div class="sk sk-label"></div>
+                                        <div class="sk sk-desc sk-desc-short"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script src="./static/js/common/loader.js"></script>
+
+        <!-- 导航栏 -->
+        <nav class="site-nav">
+            <div class="nav-left-content">
+                <div class="avatar-container">
+                    <img src="./static/img/avatar/avatar.webp" alt="夜の星"> <!-- 作者头像 -->
+                </div>
+
+                <p id="nav-title">期待下一站与你相遇</p>
+            </div>
+
+            <div class="nav-right-content">
+                <a href="./">主页</a>
+                <a href="./about.html">关于</a>
+                <a href="./projects.html">作品</a>
+                <a href="./album.html" aria-current="page">相册</a>
+                <a href="./contact.html">联系</a>
+                <a href="./sponsor.html">赞助</a>
+            </div>
+        </nav>
+
+        <main id="top">
+            <!-- 首屏 -->
+            <section class="page-hero">
+                <div class="shell">
+                    <p class="label page-hero-label" id="pageLabel"></p>
+                    <h1 class="page-title" id="pageTitle"></h1>
+                    <p class="page-lead" id="pageLead"></p>
+                </div>
+            </section>
+
+            <!-- 正文：相册列表 -->
+            <section class="page-body">
+                <div class="shell" id="pageBody"></div>
+            </section>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="site-footer">
+            <div class="shell footer-inner">
+                <div class="footer-brand">
+                    <p class="footer-mark" id="footerMark"></p>
+
+                    <p class="footer-note" id="footerNote"></p>
+                </div>
+
+                <div class="footer-links">
+                    <p class="label footer-links-label">Explore</p>
+
+                    <div class="footer-links-grid">
+                        <a class="footer-link" href="./">主页</a>
+                        <a class="footer-link" href="./about.html">关于</a>
+                        <a class="footer-link" href="./projects.html">作品</a>
+                        <a class="footer-link" href="./album.html" aria-current="page">相册</a>
+                        <a class="footer-link" href="./contact.html">联系</a>
+                        <a class="footer-link" href="./sponsor.html">赞助</a>
+                    </div>
+                </div>
+
+                <div class="footer-social">
+                    <div class="footer-social-head">
+                        <p class="label footer-social-label">Local time</p>
+                        <p class="footer-time" id="footerTime"></p>
+                    </div>
+
+                    <div class="footer-social-icons">
+                        <a href="https://github.com/EOZT-YKDX" target="_blank" rel="noopener" aria-label="GitHub">
+                            <img src="./static/img/icons/github.svg" alt="GitHub">
+                        </a>
+
+                        <a href="./contact.html#wechat" aria-label="微信">
+                            <img src="./static/img/icons/wechat.svg" alt="微信">
+                        </a>
+
+                        <a href="./contact.html#qq" aria-label="QQ">
+                            <img src="./static/img/icons/qq.svg" alt="QQ">
+                        </a>
+
+                        <a href="./contact.html#mail" aria-label="邮箱">
+                            <img src="./static/img/icons/mail.svg" alt="邮箱">
+                        </a>
+
+                        <a href="https://v.douyin.com/YUWWQsardbY/" target="_blank" rel="noopener" aria-label="抖音">
+                            <img src="./static/img/icons/douyin.svg" alt="抖音">
+                        </a>
+
+                        <a href="https://space.bilibili.com/2020797745" target="_blank" rel="noopener" aria-label="B站">
+                            <img src="./static/img/icons/bilibili.svg" alt="B站">
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shell footer-meta">
+                <p class="footer-copy" id="footerCopy"></p>
+
+                <p class="footer-version" id="footerVersion"></p>
+            </div>
+        </footer>
+
+        <script src="./static/js/common/nav.js"></script> <!-- 导航栏折叠 -->
+        <script src="./static/js/pages/page-common.js"></script> <!-- 内页公共逻辑 -->
+        <script src="./static/js/pages/album-photos.js"></script> <!-- 相册照片探测 -->
+        <script src="./static/js/pages/page-album.js"></script> <!-- 相册页渲染 -->
+        <script src="./static/js/pages/page.js"></script> <!-- 内页入口：读取数据并分发渲染 -->
+    </body>
+</html>

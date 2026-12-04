@@ -1,0 +1,73 @@
+{
+    "hero": {
+        "title": "夜の星",
+        "paragraphs": [
+            "学习不止，探索不息，分享不停。",
+            "用热爱记录世间美好，以真心续写人间值得。"
+        ]
+    },
+
+    "updates": {
+        "title": "site / updates",
+        "items": [
+            {
+                "date": "2026/12/2",
+                "text": "性格测试新增 MBTI 人格测试，与情感人设同站切换，本地计算、记录不上传。"
+            },
+            {
+                "date": "2026/12/1",
+                "text": "全新上线「十二系情感人设测试」，本地计算、记录不上传。"
+            },
+            {
+                "date": "2026/11/15",
+                "text": "全新上线 5 款浏览器小游戏，点开即玩。"
+            },
+            {
+                "date": "2026/11/14",
+                "text": "全新上线 11 款纯前端效率工具，开箱即用。"
+            },
+            {
+                "date": "2026/11/12",
+                "text": "新增「相册」页面，按时间归档，支持灯箱浏览。"
+            }
+        ]
+    },
+
+    "stack": [
+        "Python",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Vue",
+        "FastAPI",
+        "SQLite",
+        "Git",
+        "Linux",
+        "Docker",
+        "Markdown"
+    ],
+
+    "work": {
+        "label": "最新作品",
+        "projects": [
+            {
+                "type": "01 / Service",
+                "title": "邮箱服务",
+                "desc": "基于 Cloud Mail 的邮箱服务，接收站点通知与私人邮件，注重通信安全与隐私。",
+                "link": "./projects.html"
+            },
+            {
+                "type": "02 / Tool",
+                "title": "开源工具",
+                "desc": "11 款纯前端效率工具，数据本地处理，开箱即用。",
+                "link": "./projects.html"
+            },
+            {
+                "type": "03 / Game",
+                "title": "小游戏",
+                "desc": "5 款浏览器小游戏，点开即玩，成绩本地保存。",
+                "link": "./projects.html"
+            }
+        ]
+    }
+}
