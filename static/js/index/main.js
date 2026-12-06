@@ -151,7 +151,7 @@
         if (!updatesList || !Array.isArray(updates.items)) return;
 
         updatesList.innerHTML = "";
-        updates.items.forEach(function (item) {
+        updates.items.slice(0, 5).forEach(function (item) {
             const row = document.createElement("li");
             row.className = "update-row";
 
