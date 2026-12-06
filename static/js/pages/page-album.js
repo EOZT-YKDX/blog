@@ -1,7 +1,7 @@
 /**
  * 相册页渲染
  * 数据来自 data/album.json：无 id 参数时展示相册列表，带 id 参数时展示该相册详情
- * 照片探测交给 album-photos.js，本文件只负责结构与交互
+ * 照片数据交给 album-photos.js，本文件只负责结构与交互
  */
 
 (function () {
@@ -44,7 +44,7 @@
 
         // 封面由文件夹内容自动决定，先放占位图标，探测到真实封面后再替换
         const placeholder = create("img", "album-cover-placeholder");
-        placeholder.src = "./static/img/icons/gallery.svg";
+        placeholder.src = "https://fileassets.us.ci/file/icons/gallery.svg";
         placeholder.alt = "";
         cover.appendChild(placeholder);
 
@@ -55,11 +55,17 @@
                 if (!src) return;
 
                 const image = create("img", "album-cover-image");
-                image.src = src;
                 image.alt = item.title || "";
                 image.loading = "lazy";
                 image.decoding = "async";
 
+                // 真实封面加载失败时回退到占位图标，避免留下破碎图片
+                image.addEventListener("error", function () {
+                    cover.innerHTML = "";
+                    cover.appendChild(placeholder);
+                });
+
+                image.src = src;
                 cover.innerHTML = "";
                 cover.appendChild(image);
             });
@@ -67,8 +73,8 @@
 
         const info = create("div", "album-info");
         info.appendChild(create("h2", "album-title", item.title || ""));
-        info.appendChild(create("p", "album-date", item.date || ""));
-        info.appendChild(create("p", "album-desc", item.desc || ""));
+        if (item.date) info.appendChild(create("p", "album-date", item.date));
+        if (item.desc) info.appendChild(create("p", "album-desc", item.desc));
 
         card.appendChild(info);
         return card;
@@ -280,23 +286,8 @@
         });
     }
 
-    App.register("album", function renderAlbum(album) {
-        if (!album || !App.pageBody) return;
-
-        const items = album.items || [];
-        const id = getAlbumId();
-        const current = id
-            ? items.find(function (item) {
-                  return item.id === id;
-              })
-            : null;
-
-        // 带 id 参数进入详情页，否则展示相册列表
-        if (current) {
-            renderDetail(album, current);
-            return;
-        }
-
+    // 渲染相册列表：先用 album.json 声明的相册出卡片，再异步补上图床里自动发现的新文件夹
+    function renderList(album, items) {
         App.renderHead(album);
 
         const block = create("section", "page-block page-block-single");
@@ -313,7 +304,58 @@
         App.pageBody.innerHTML = "";
         App.pageBody.appendChild(block);
 
+        // 图床里新出现、但 album.json 未声明的文件夹：自动补一张卡片，无需改代码
+        if (window.albumPhotos && window.albumPhotos.groups) {
+            window.albumPhotos.groups().then(function (groups) {
+                Object.keys(groups).forEach(function (path) {
+                    if (!path || document.getElementById(path)) return;
+                    grid.appendChild(
+                        renderCard({
+                            id: path,
+                            title: path,
+                            date: "",
+                            desc: ""
+                        })
+                    );
+                });
+            });
+        }
+
         // 从详情页返回时，列表渲染完成后定位到刚看过的卡片
         scrollToFocusedAlbum(getFocusId());
+    }
+
+    App.register("album", function renderAlbum(album) {
+        if (!album || !App.pageBody) return;
+
+        const items = album.items || [];
+        const id = getAlbumId();
+
+        // 带 id 参数进入详情页
+        if (id) {
+            const current = items.find(function (item) {
+                return item.id === id;
+            });
+
+            if (current) {
+                renderDetail(album, current);
+                return;
+            }
+
+            // id 不在 album.json 里，可能是图床自动发现的文件夹，按需合成一个详情
+            if (window.albumPhotos && window.albumPhotos.groups) {
+                window.albumPhotos.groups().then(function (groups) {
+                    if (groups[id]) {
+                        renderDetail(album, { id: id, title: id, date: "", desc: "" });
+                    } else {
+                        renderList(album, items);
+                    }
+                });
+                return;
+            }
+        }
+
+        // 无 id 参数：展示相册列表
+        renderList(album, items);
     });
 })();
