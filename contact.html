@@ -14,7 +14,7 @@
         <meta property="og:url" content="https://ykdx.us.ci/contact"> <!-- Open Graph：页面地址 -->
         <meta property="og:title" content="联系 · 夜の星"> <!-- Open Graph：分享标题 -->
         <meta property="og:description" content="夜の星 - 联系 / 邮箱、GitHub 与社交账号"> <!-- Open Graph：分享描述 -->
-        <meta property="og:image" content="https://ykdx.us.ci/static/img/avatar/avatar.png"> <!-- Open Graph：分享配图 -->
+        <meta property="og:image" content="https://fileassets.us.ci/file/avatar/avatar.png"> <!-- Open Graph：分享配图 -->
         <meta property="og:image:width" content="2136"> <!-- Open Graph：配图宽度 -->
         <meta property="og:image:height" content="2136"> <!-- Open Graph：配图高度 -->
         <meta property="og:image:alt" content="夜の星 头像"> <!-- Open Graph：配图说明 -->
@@ -30,7 +30,7 @@
         <!-- Turnstile：评论表单人机验证，仅联系页需要，render=explicit 由 page-contact.js 显式挂载 -->
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
-        <link rel="icon" href="./static/img/avatar/avatar.png" type="image/png"> <!-- 网站图标 -->
+        <link rel="icon" href="https://fileassets.us.ci/file/avatar/avatar.png" type="image/png"> <!-- 网站图标 -->
         <title>联系 · 夜の星</title>
     </head>
     <body data-page="contact">
@@ -103,9 +103,9 @@
         <!-- 导航栏 -->
         <nav class="site-nav">
             <div class="nav-left-content">
-                <div class="avatar-container">
-                    <img src="./static/img/avatar/avatar.webp" alt="夜の星"> <!-- 作者头像 -->
-                </div>
+                <a class="avatar-container" href="./admin/" aria-label="进入管理后台">
+                    <img src="https://fileassets.us.ci/file/avatar/avatar.webp" alt="夜の星"> <!-- 作者头像 -->
+                </a>
 
                 <p id="nav-title">期待下一站与你相遇</p>
             </div>
@@ -166,27 +166,27 @@
 
                     <div class="footer-social-icons">
                         <a href="https://github.com/EOZT-YKDX" target="_blank" rel="noopener" aria-label="GitHub">
-                            <img src="./static/img/icons/github.svg" alt="GitHub">
+                            <img src="https://fileassets.us.ci/file/icons/github.svg" alt="GitHub">
                         </a>
 
                         <a href="./contact.html#wechat" aria-label="微信">
-                            <img src="./static/img/icons/wechat.svg" alt="微信">
+                            <img src="https://fileassets.us.ci/file/icons/wechat.svg" alt="微信">
                         </a>
 
                         <a href="./contact.html#qq" aria-label="QQ">
-                            <img src="./static/img/icons/qq.svg" alt="QQ">
+                            <img src="https://fileassets.us.ci/file/icons/qq.svg" alt="QQ">
                         </a>
 
                         <a href="./contact.html#mail" aria-label="邮箱">
-                            <img src="./static/img/icons/mail.svg" alt="邮箱">
+                            <img src="https://fileassets.us.ci/file/icons/mail.svg" alt="邮箱">
                         </a>
 
                         <a href="https://v.douyin.com/YUWWQsardbY/" target="_blank" rel="noopener" aria-label="抖音">
-                            <img src="./static/img/icons/douyin.svg" alt="抖音">
+                            <img src="https://fileassets.us.ci/file/icons/douyin.svg" alt="抖音">
                         </a>
 
                         <a href="https://space.bilibili.com/2020797745" target="_blank" rel="noopener" aria-label="B站">
-                            <img src="./static/img/icons/bilibili.svg" alt="B站">
+                            <img src="https://fileassets.us.ci/file/icons/bilibili.svg" alt="B站">
                         </a>
                     </div>
                 </div>
@@ -201,7 +201,7 @@
 
         <script src="./static/js/common/nav.js"></script> <!-- 导航栏折叠 -->
         <script src="./static/js/pages/page-common.js"></script> <!-- 内页公共逻辑 -->
-        <script src="./static/js/pages/page-contact.js"></script> <!-- 联系页渲染 -->
+        <script src="./static/js/pages/page-contact.js?v=2"></script> <!-- 联系页渲染（?v=2 强制刷新缓存，避免旧版无 action 的脚本与后端校验不同步） -->
         <script src="./static/js/pages/page.js"></script> <!-- 内页入口：读取数据并分发渲染 -->
     </body>
 </html>
