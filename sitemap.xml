@@ -24,27 +24,27 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://ykdx.us.ci/static/img/album/ancient-town/1.webp</image:loc>
+      <image:loc>https://fileassets.us.ci/file/album/ancient-town/1.webp</image:loc>
       <image:title>正定古城</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://ykdx.us.ci/static/img/album/night-market/1.webp</image:loc>
+      <image:loc>https://fileassets.us.ci/file/album/night-market/3.webp</image:loc>
       <image:title>正定夜市</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://ykdx.us.ci/static/img/album/campus-scenery/1.webp</image:loc>
+      <image:loc>https://fileassets.us.ci/file/album/campus-scenery/1.webp</image:loc>
       <image:title>校园风光</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://ykdx.us.ci/static/img/album/eggy/1.webp</image:loc>
+      <image:loc>https://fileassets.us.ci/file/album/eggy/1.webp</image:loc>
       <image:title>蛋仔-嘎达嘎达</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://ykdx.us.ci/static/img/album/east-lake/1.webp</image:loc>
+      <image:loc>https://fileassets.us.ci/file/album/east-lake/2.webp</image:loc>
       <image:title>东湖景色</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://ykdx.us.ci/static/img/album/food/1.webp</image:loc>
+      <image:loc>https://fileassets.us.ci/file/album/food/2.webp</image:loc>
       <image:title>美食/小馋猫</image:title>
     </image:image>
   </url>
