@@ -1,0 +1,85 @@
+# Sveltia CMS 配置
+# 文档：https://github.com/sveltia/sveltia-cms
+#
+# 本文件与 index.html 同在 public/admin/ 下，Cloudflare Pages 部署后通过 /admin/ 访问。
+
+backend:
+  name: github
+  repo: EOZT-YKDX/blog
+  branch: main
+  base_url: https://cms-api.ykdx.us.ci
+  auth_type: additions
+
+# 媒体文件：后台通过图片控件上传后，会保存到仓库的 public/static/uploads 下，
+# 对应站点访问路径 /static/uploads（Cloudflare Pages 以 public/ 为站点根目录）。
+media_folder: public/static/uploads
+public_folder: /static/uploads
+
+# 内容集合
+collections:
+  - name: posts
+    label: "博客文章"
+    label_singular: "文章"
+    hide: true
+    folder: content/posts
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    format: yaml-frontmatter
+    extension: md
+    fields:
+      - label: "标题"
+        name: title
+        widget: string
+      - label: "发布日期"
+        name: date
+        widget: datetime
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        picker_utc: false
+      - label: "封面图"
+        name: cover
+        widget: image
+        required: false
+      - label: "摘要"
+        name: description
+        widget: string
+        required: false
+      - label: "标签"
+        name: tags
+        widget: list
+        required: false
+        default: []
+      - label: "正文"
+        name: body
+        widget: markdown
+
+# 单一文件集合（站点设置）：保证至少有一个可见集合，避免「至少一个集合可见」报错，
+# 同时让「博客文章」保持隐藏。
+singletons:
+  - name: site
+    label: "站点设置"
+    file: data/site.json
+    fields:
+      - label: "站点"
+        name: site
+        widget: object
+        fields:
+          - label: "导航标题"
+            name: nav_title
+            widget: string
+      - label: "页脚"
+        name: footer
+        widget: object
+        fields:
+          - label: "品牌标记"
+            name: mark
+            widget: string
+          - label: "描述"
+            name: note
+            widget: string
+          - label: "版权"
+            name: copy
+            widget: string
+          - label: "版本"
+            name: version
+            widget: string
