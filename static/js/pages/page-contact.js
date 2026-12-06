@@ -204,6 +204,7 @@
         try {
             turnstileWidgetId = window.turnstile.render(container, {
                 sitekey: TURNSTILE_SITE_KEY,
+                action: "submit",
                 theme: "dark",
                 callback: function (token) {
                     turnstileToken = token || "";
@@ -262,14 +263,6 @@
         email.maxLength = 200;
         email.placeholder = "邮箱（可选，不会公开显示）";
 
-        const website = create("input", "comment-input");
-        website.type = "url";
-        website.id = "comment-website";
-        website.name = "website";
-        website.autocomplete = "url";
-        website.maxLength = 200;
-        website.placeholder = "网站（可选）";
-
         const content = create("textarea", "comment-textarea");
         content.id = "comment-content";
         content.name = "content";
@@ -289,7 +282,6 @@
 
         form.appendChild(createField("昵称", nickname));
         form.appendChild(createField("邮箱（可选）", email));
-        form.appendChild(createField("网站（可选）", website));
         form.appendChild(createField("内容", content));
         form.appendChild(honeypot);
 
@@ -312,7 +304,6 @@
 
             const nicknameValue = nickname.value.trim();
             const emailValue = email.value.trim();
-            const websiteValue = website.value.trim();
             const contentValue = content.value.trim();
 
             setMessage(message, "", "");
@@ -351,7 +342,6 @@
                     page_slug: PAGE_SLUG,
                     nickname: nicknameValue,
                     email: emailValue,
-                    website: websiteValue,
                     website2: honeypot.value,
                     content: contentValue,
                     cf_turnstile_response: turnstileToken
