@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <script>
+        // 仅允许通过 CMS 后台 iframe 嵌入访问；直接打开本页则跳转到 CMS 登录
+        if (window.top === window.self) {
+            window.location.replace("/admin/");
+        }
+    </script>
     <title>评论审核 · 夜の星</title>
     <link rel="stylesheet" href="./comments.css">
 </head>
