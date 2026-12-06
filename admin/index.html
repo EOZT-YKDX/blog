@@ -22,7 +22,18 @@
       button[aria-label="Assets"],
       button[data-label="Assets"],
       button[aria-label="资源"],
+      button[data-label="资源"],
       button[aria-label="媒体"] {
+        display: none !important;
+      }
+
+      /* 1.5 隐藏右上角「+」按钮。
+             Sveltia CMS 的「+」按钮 aria-label 为「创建条目或资源 / Create Entry
+             or Assets」；即使所有集合都设为 create: false，它仍会渲染（只是
+             disabled 状态），因此必须用 CSS 隐藏。隐藏后其弹出菜单里的「资源」
+             入口也随之不可访问。 */
+      button[aria-label="创建条目或资源"],
+      button[aria-label="Create Entry or Assets"] {
         display: none !important;
       }
 
