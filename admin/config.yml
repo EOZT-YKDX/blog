@@ -53,9 +53,9 @@ collections:
         name: body
         widget: markdown
 
-# 单一文件集合（站点设置）：保证至少有一个可见集合，避免「至少一个集合可见」报错，
-# 同时让「博客文章」保持隐藏。
+# 单一文件集合：站点全局设置与各页面内容，字段与 data/*.json 结构一一对应
 singletons:
+  # 站点全局设置
   - name: site
     label: "站点设置"
     file: data/site.json
@@ -83,3 +83,334 @@ singletons:
           - label: "版本"
             name: version
             widget: string
+
+  # 首页
+  - name: home
+    label: "首页内容"
+    file: data/index.json
+    fields:
+      - label: "首屏"
+        name: hero
+        widget: object
+        fields:
+          - label: "主标题"
+            name: title
+            widget: string
+          - label: "副标题（每行一条）"
+            name: paragraphs
+            widget: list
+            default: []
+      - label: "更新动态"
+        name: updates
+        widget: object
+        fields:
+          - label: "窗口标题"
+            name: title
+            widget: string
+          - label: "更新条目（最多显示前 5 条）"
+            name: items
+            widget: list
+            fields:
+              - label: "日期"
+                name: date
+                widget: string
+              - label: "内容"
+                name: text
+                widget: string
+      - label: "技术栈跑马灯"
+        name: stack
+        widget: list
+        default: []
+      - label: "最新作品"
+        name: work
+        widget: object
+        fields:
+          - label: "区块标题"
+            name: label
+            widget: string
+          - label: "项目列表"
+            name: projects
+            widget: list
+            fields:
+              - label: "类型"
+                name: type
+                widget: string
+              - label: "标题"
+                name: title
+                widget: string
+              - label: "描述"
+                name: desc
+                widget: string
+              - label: "链接"
+                name: link
+                widget: string
+
+  # 关于页
+  - name: about
+    label: "关于页内容"
+    file: data/about.json
+    fields:
+      - label: "页首"
+        name: about
+        widget: object
+        fields:
+          - label: "标签"
+            name: label
+            widget: string
+          - label: "标题"
+            name: title
+            widget: string
+          - label: "导语"
+            name: lead
+            widget: string
+          - label: "正文区块"
+            name: sections
+            widget: list
+            fields:
+              - label: "区块标签"
+                name: label
+                widget: string
+              - label: "区块标题"
+                name: title
+                widget: string
+              - label: "段落（每行一条）"
+                name: paragraphs
+                widget: list
+                required: false
+                default: []
+              - label: "要点列表"
+                name: list
+                widget: object
+                required: false
+                fields:
+                  - label: "列表标题"
+                    name: title
+                    widget: string
+                    required: false
+                  - label: "条目"
+                    name: items
+                    widget: list
+                    required: false
+                    default: []
+              - label: "结语"
+                name: outro
+                widget: string
+                required: false
+              - label: "技术栈分组"
+                name: groups
+                widget: list
+                required: false
+                fields:
+                  - label: "分组名"
+                    name: name
+                    widget: string
+                  - label: "条目"
+                    name: items
+                    widget: list
+                    default: []
+              - label: "时间线"
+                name: timeline
+                widget: list
+                required: false
+                fields:
+                  - label: "日期"
+                    name: date
+                    widget: string
+                  - label: "标题"
+                    name: title
+                    widget: string
+                  - label: "描述"
+                    name: desc
+                    widget: string
+
+  # 作品页
+  - name: projects
+    label: "作品页内容"
+    file: data/projects.json
+    fields:
+      - label: "页首"
+        name: projects
+        widget: object
+        fields:
+          - label: "标签"
+            name: label
+            widget: string
+          - label: "标题"
+            name: title
+            widget: string
+          - label: "导语"
+            name: lead
+            widget: string
+          - label: "项目列表"
+            name: items
+            widget: list
+            fields:
+              - label: "锚点 ID"
+                name: id
+                widget: string
+                required: false
+              - label: "类型"
+                name: type
+                widget: string
+              - label: "标题"
+                name: title
+                widget: string
+              - label: "描述"
+                name: desc
+                widget: string
+              - label: "年份"
+                name: year
+                widget: string
+                required: false
+              - label: "状态"
+                name: status
+                widget: string
+                required: false
+              - label: "技术栈"
+                name: stack
+                widget: list
+                default: []
+              - label: "链接"
+                name: link
+                widget: string
+                required: false
+
+  # 相册页
+  - name: album
+    label: "相册页内容"
+    file: data/album.json
+    fields:
+      - label: "页首"
+        name: album
+        widget: object
+        fields:
+          - label: "标签"
+            name: label
+            widget: string
+          - label: "标题"
+            name: title
+            widget: string
+          - label: "导语"
+            name: lead
+            widget: string
+          - label: "相册列表"
+            name: items
+            widget: list
+            fields:
+              - label: "相册 ID（对应图床目录名，勿随意改）"
+                name: id
+                widget: string
+              - label: "标题"
+                name: title
+                widget: string
+              - label: "日期"
+                name: date
+                widget: string
+                required: false
+              - label: "描述"
+                name: desc
+                widget: string
+                required: false
+
+  # 联系页
+  - name: contact
+    label: "联系页内容"
+    file: data/contact.json
+    fields:
+      - label: "页首"
+        name: contact
+        widget: object
+        fields:
+          - label: "标签"
+            name: label
+            widget: string
+          - label: "标题"
+            name: title
+            widget: string
+          - label: "导语"
+            name: lead
+            widget: string
+          - label: "联系方式"
+            name: items
+            widget: list
+            fields:
+              - label: "锚点 ID（用于 #qq 等跳转，勿随意改）"
+                name: id
+                widget: string
+                required: false
+              - label: "名称"
+                name: label
+                widget: string
+              - label: "图标地址"
+                name: icon
+                widget: string
+                required: false
+              - label: "内容"
+                name: value
+                widget: string
+              - label: "说明"
+                name: note
+                widget: string
+                required: false
+              - label: "显示复制按钮"
+                name: copy
+                widget: boolean
+                default: true
+
+  # 赞助页
+  - name: sponsor
+    label: "赞助页内容"
+    file: data/sponsor.json
+    fields:
+      - label: "页首"
+        name: sponsor
+        widget: object
+        fields:
+          - label: "标签"
+            name: label
+            widget: string
+          - label: "标题"
+            name: title
+            widget: string
+          - label: "导语"
+            name: lead
+            widget: string
+          - label: "收款码"
+            name: qrcodes
+            widget: list
+            fields:
+              - label: "名称"
+                name: label
+                widget: string
+              - label: "图片地址"
+                name: image
+                widget: string
+          - label: "说明条目"
+            name: notes
+            widget: list
+            default: []
+          - label: "赞助者名单"
+            name: sponsors
+            widget: object
+            fields:
+              - label: "标题"
+                name: title
+                widget: string
+              - label: "空名单提示"
+                name: empty
+                widget: string
+              - label: "名单"
+                name: items
+                widget: list
+                fields:
+                  - label: "昵称"
+                    name: name
+                    widget: string
+                  - label: "日期"
+                    name: date
+                    widget: string
+                    required: false
+                  - label: "留言"
+                    name: message
+                    widget: string
+                    required: false
