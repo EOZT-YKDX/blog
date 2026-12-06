@@ -7,6 +7,7 @@
 const ALLOWED_PAGES = new Set(["contact"]);
 const RATE_LIMIT_WINDOW = 60; // 秒
 const RATE_LIMIT_MAX = 3;     // 每 IP 每窗口最多提交次数
+const TURNSTILE_ACTION = "submit"; // 与前端 renderTurnstile 的 action 保持一致
 
 function json(data, status) {
     return new Response(JSON.stringify(data), {
@@ -35,8 +36,22 @@ function validEmail(email) {
 }
 
 // 服务端独立校验 Turnstile，不信任前端是否展示验证框
+// 契约：success === true + action 匹配 + hostname 在白名单内
+function expectedHostnames(env) {
+    return new Set(
+        String(env.TURNSTILE_HOSTNAMES || "")
+            .split(",")
+            .map((h) => h.trim())
+            .filter(Boolean)
+    );
+}
+
 async function verifyTurnstile(env, token, ip) {
-    if (!env.TURNSTILE_SECRET || !token) return false;
+    if (!env.TURNSTILE_SECRET) return false;
+    if (typeof token !== "string" || token.length === 0 || token.length > 2048) return false;
+
+    const hostnames = expectedHostnames(env);
+    if (hostnames.size === 0) return false;
 
     const form = new URLSearchParams();
     form.set("secret", env.TURNSTILE_SECRET);
@@ -50,7 +65,9 @@ async function verifyTurnstile(env, token, ip) {
             body: form
         });
         const data = await res.json();
-        return data.success === true;
+        return data.success === true &&
+            data.action === TURNSTILE_ACTION &&
+            hostnames.has(data.hostname);
     } catch (error) {
         console.error("Turnstile siteverify 失败：", error);
         return false;
