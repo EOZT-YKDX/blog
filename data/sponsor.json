@@ -6,11 +6,11 @@
         "qrcodes": [
             {
                 "label": "微信支付",
-                "image": "./static/img/sponsor/WeChat.webp"
+                "image": "https://fileassets.us.ci/file/sponsor/WeChat.webp"
             },
             {
                 "label": "支付宝",
-                "image": "./static/img/sponsor/Alipay.webp"
+                "image": "https://fileassets.us.ci/file/sponsor/Alipay.webp"
             }
         ],
         "notes": [
