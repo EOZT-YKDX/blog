@@ -10,9 +10,9 @@ backend:
   base_url: https://cms-api.ykdx.us.ci
   auth_type: additions
 
-# 媒体文件：后台通过图片控件上传后，会保存到仓库的 public/static/uploads 下，
-# 对应站点访问路径 /static/uploads（Cloudflare Pages 以 public/ 为站点根目录）。
-media_folder: public/static/uploads
+# 媒体文件：后台通过图片控件上传后，会保存到仓库的 static/uploads 下，
+# 对应站点访问路径 /static/uploads（Cloudflare Pages 以仓库根目录为站点根目录）。
+media_folder: static/uploads
 public_folder: /static/uploads
 
 # 内容集合
