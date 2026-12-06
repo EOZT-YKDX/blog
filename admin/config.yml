@@ -10,11 +10,14 @@ backend:
   base_url: https://cms-api.ykdx.us.ci
   auth_type: additions
 
-# 媒体文件：当前站点无需在 CMS 后台上传图片，已禁用默认媒体库。
-# media_folder: static/uploads
-# public_folder: /static/uploads
+# 媒体文件：后台通过图片控件上传后，会保存到仓库的 static/uploads 下，
+# 对应站点访问路径 /static/uploads（Cloudflare Pages 以仓库根目录为站点根目录）。
+media_folder: static/uploads
+public_folder: /static/uploads
 
-# 媒体库：禁用图库照片（stock assets），隐藏“资源”选项卡。
+# 隐藏内置「资源 / 媒体库」中的股票素材来源（Unsplash 等）。
+# 注：左侧「资源」入口已由 admin/index.html 的 CSS 隐藏；若当前 Sveltia CMS
+# 版本不支持 media_libraries 配置项，该节点会被安全忽略，不影响 CMS 启动。
 media_libraries:
   stock_assets:
     providers: []
