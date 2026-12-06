@@ -66,7 +66,8 @@
             head.appendChild(link);
         }
 
-        head.appendChild(el("span", "comment-email", "slug: " + (comment.page_slug || "-")));
+        var pageSource = comment.page_slug === "contact" ? "联系页" : (comment.page_slug || "-");
+        head.appendChild(el("span", "comment-email", "来源: " + pageSource));
         head.appendChild(el("span", "comment-email", formatDate(comment.created_at)));
 
         card.appendChild(head);
