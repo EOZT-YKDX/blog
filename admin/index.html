@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Content Manager</title>
+    <style>
+      /* ================================================================
+         隐藏 Sveltia CMS 自带的「媒体库 / 资源」功能
+         本项目已通过 iframe 接入外部图床，为避免误把图片上传到 GitHub
+         仓库，这里用 CSS 隐藏所有内置媒体库入口。
+
+         说明：Sveltia CMS 的导航与按钮由 @sveltia/ui 组件渲染，按钮会
+         自动带上 aria-label / data-label 属性，因此用属性选择器即可精准
+         匹配。CSS 是全局生效的，会作用于 CMS 初始化后才动态创建的节点，
+         配合 !important 覆盖组件样式，无需等待 CMS 初始化完成。
+         ================================================================ */
+
+      /* 1. 左侧导航栏的「资源 Assets」菜单项
+            （兜底 a[href*="/assets"]：旧版本可能渲染为 <a> 链接） */
+      a[href*="/assets"],
+      button[aria-label="Assets"],
+      button[data-label="Assets"],
+      button[aria-label="资源"],
+      button[aria-label="媒体"] {
+        display: none !important;
+      }
+
+      /* 2. 内容列表工具栏的「显示/隐藏资源」切换按钮 */
+      button[aria-label="Show Assets"],
+      button[aria-label="Hide Assets"],
+      button[aria-label="显示资源"],
+      button[aria-label="隐藏资源"] {
+        display: none !important;
+      }
+
+      /* 3. 编辑器里图片/文件字段的「浏览 / 粘贴」按钮（内置媒体库的入口） */
+      button[data-label="Browse"],
+      button[data-label="浏览"],
+      button[data-label="Paste"],
+      button[data-label="Paste Image"],
+      button[data-label="粘贴"],
+      button[data-label="粘贴图片"] {
+        display: none !important;
+      }
+
+      /* 4. 媒体库对话框内的「上传新资源」按钮（最后防线，杜绝上传到 GitHub） */
+      button[aria-label="Upload New Assets"],
+      button[data-label="Upload New Assets"],
+      button[aria-label="上传新资源"],
+      button[data-label="上传新资源"] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <script data-cfasync="false" src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+    <script>
+      CMS.registerCustomPage({
+        id: 'comments-review',
+        label: '留言审核',
+        icon: 'comment',
+        url: '/admin/comments.html',
+      });
+
+      CMS.registerCustomPage({
+        id: 'file-assets',
+        label: '文件管理',
+        icon: 'folder',
+        url: 'https://fileassets.us.ci/dashboard',
+      });
+    </script>
+  </body>
+</html>
