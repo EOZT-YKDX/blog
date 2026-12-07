@@ -124,22 +124,30 @@
         card.setAttribute("aria-expanded", String(expanded));
 
         const state = card._archiveState;
-        // 仅在「尚未加载过、且未在加载中」时发起请求，避免重复加载
-        if (expanded && !state.loaded && !state.loading) {
-            state.loading = true;
+        // 收起、或已加载、或加载中：无需任何动作，直接返回
+        if (!expanded || state.loaded || state.loading) return;
 
-            fetchText(state.url)
-                .then(function (md) {
-                    state.loaded = true;
-                    state.loading = false;
-                    card._bodyContent.innerHTML = markdownToHtml(md);
-                })
-                .catch(function () {
-                    state.loaded = true;
-                    state.loading = false;
-                    card._bodyContent.innerHTML = TIP_ERROR;
-                });
+        // 无 url（也无内嵌 body）：直接显示占位提示，不发起请求
+        if (!state.url) {
+            state.loaded = true;
+            card._bodyContent.innerHTML = TIP_EMPTY;
+            return;
         }
+
+        // 有真实 url：标记加载中，按需请求并渲染（后续再展开不会重复请求）
+        state.loading = true;
+
+        fetchText(state.url)
+            .then(function (md) {
+                state.loaded = true;
+                state.loading = false;
+                card._bodyContent.innerHTML = markdownToHtml(md);
+            })
+            .catch(function () {
+                state.loaded = true;
+                state.loading = false;
+                card._bodyContent.innerHTML = TIP_ERROR;
+            });
     }
 
     // ========== DOM 构建 ==========
