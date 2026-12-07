@@ -10,7 +10,7 @@
     gap: var(--space-16);
 }
 
-/* 中央垂直轴线 */
+/* 中央垂直轴线：贯穿全局，宽度加粗到 2px 形成清晰主轴 */
 #archive-timeline::before {
     content: "";
 
@@ -19,7 +19,7 @@
     bottom: 0;
     left: 50%;
 
-    width: var(--hairline);
+    width: 2px;
     transform: translateX(-50%);
 
     background-color: var(--color-hairline);
@@ -213,11 +213,12 @@
 }
 
 /* ---------- 连接卡片与中轴的横向虚线 ---------- */
+/* 长度 = 卡片宽度扣除量（calc(50% - 40px) 中的 40px），正好从圆点连到卡片边缘 */
 .timeline-connector {
     position: absolute;
     top: var(--space-24);
 
-    width: var(--space-40);
+    width: 40px;
 
     border-top: var(--hairline) dashed var(--color-hairline);
 
