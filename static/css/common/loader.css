@@ -177,6 +177,23 @@ html.is-loading {
     margin-left: auto;
 }
 
+/* 移动端菜单按钮占位：桌面隐藏，窄屏时替代 7 条导航链接占位 */
+.skel-nav-menu {
+    /* 布局 */
+    display: none;
+    flex: none;
+
+    /* 间距 */
+    margin-left: auto;
+
+    /* 大小：与 .mobile-nav-menu 按钮一致 */
+    width: var(--space-40);
+    height: var(--space-40);
+
+    /* 装饰 */
+    border-radius: var(--radius-md);
+}
+
 /* ========== 首页首屏占位：左文右窗 ========== */
 .skel-hero {
     /* 布局 */
@@ -561,6 +578,150 @@ html.is-loading {
     grid-template-columns: minmax(0, 1fr);
 }
 
+/* ========== 归档时间线占位：年份药丸 + 左右交替卡片 ========== */
+.skel-timeline {
+    /* 定位 */
+    position: relative;
+
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+
+    /* 圆点与横向虚线共用的垂直坐标（与卡片头部「日期行」中心对齐） */
+    --timeline-node-top: 32px;
+}
+
+/* 贯穿中轴占位线 */
+.skel-timeline::before {
+    content: "";
+
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+
+    width: 2px;
+    transform: translateX(-50%);
+
+    background-color: var(--color-hairline-strong);
+    z-index: 0;
+}
+
+/* 年份药丸占位行：与 .timeline-year-wrap 同布局 */
+.skel-tl-year {
+    position: relative;
+    z-index: 1;
+
+    display: flex;
+    justify-content: center;
+
+    margin: var(--space-32) 0 var(--space-24);
+}
+
+/* 最顶部年份节点：不留上边距，避免轴线在顶部裸露一截 */
+.skel-tl-year:first-child {
+    margin-top: 0;
+}
+
+.sk-tl-year {
+    width: 66px;
+    height: calc(var(--text-caption) * 1.6 + var(--space-6) * 2 + var(--hairline) * 2);
+
+    border-radius: var(--radius-pill);
+}
+
+/* 记录节点：与 .timeline-item 同定位 */
+.skel-tl-item {
+    position: relative;
+    z-index: 1;
+}
+
+/* 相邻卡片间距：真实时间线按天数差浮动，骨架取固定值近似 */
+.skel-tl-item + .skel-tl-item {
+    margin-top: var(--space-24);
+}
+
+/* 年份节点自带下边距，紧接其后的卡片不再叠加 */
+.skel-tl-year + .skel-tl-item {
+    margin-top: 0;
+}
+
+/* 卡片占位：与 .timeline-card 同宽、同内边距、同外观 */
+.skel-tl-card {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--space-8);
+
+    width: calc(50% - 40px);
+    padding: 24px 30px;
+
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+/* 左卡靠外（靠左），右卡靠外（靠右），内侧 40px 留给虚线与圆点 */
+.skel-tl-item.right .skel-tl-card {
+    margin-left: auto;
+}
+
+.skel-tl-item.left .skel-tl-card {
+    margin-right: auto;
+}
+
+/* 卡片头占位行：日期 / 标题 / 简述 */
+.sk-tl-date {
+    width: 88px;
+    height: calc(var(--text-window) * 1.6);
+}
+
+.sk-tl-title {
+    width: 72%;
+    height: calc(var(--text-body) * 1.6);
+}
+
+.sk-tl-desc {
+    width: 100%;
+    height: calc(var(--text-row) * 1.9 * 2);
+}
+
+/* 横向虚线占位：连接卡片边缘与中轴 */
+.skel-tl-connector {
+    position: absolute;
+    top: var(--timeline-node-top);
+
+    height: 0;
+    border-top: var(--hairline) dashed var(--color-hairline-strong);
+    z-index: 1;
+}
+
+.skel-tl-item.right .skel-tl-connector {
+    left: 50%;
+    width: 40px;
+}
+
+.skel-tl-item.left .skel-tl-connector {
+    right: 50%;
+    width: 40px;
+}
+
+/* 中轴圆点占位 */
+.skel-tl-dot {
+    position: absolute;
+    top: var(--timeline-node-top);
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+
+    background-color: var(--color-signal);
+    box-shadow: 0 0 0 3px var(--color-canvas);
+    z-index: 2;
+}
+
 /* ========== 两列网格占位：赞助二维码两两并排 ========== */
 .skel-grid-2 {
     /* 布局 */
@@ -749,5 +910,45 @@ html.is-loading {
     .sk-action {
         /* 布局：按钮靠左，避免撑满整行 */
         justify-self: start;
+    }
+
+    /* 顶栏占位：窄屏折叠为菜单按钮，与真实移动端导航一致 */
+    .skel-nav-links {
+        display: none;
+    }
+
+    .skel-nav-menu {
+        display: block;
+    }
+
+    /* 归档时间线：轴线移到左侧，卡片统一靠右 */
+    .skel-timeline::before {
+        left: 20px;
+    }
+
+    .skel-tl-year {
+        justify-content: flex-start;
+    }
+
+    .sk-tl-year {
+        transform: translateX(calc(-50% + 20px));
+    }
+
+    .skel-tl-item.left .skel-tl-card,
+    .skel-tl-item.right .skel-tl-card {
+        margin-left: 40px;
+        margin-right: 0;
+        width: calc(100% - 40px);
+    }
+
+    .skel-tl-item.left .skel-tl-connector,
+    .skel-tl-item.right .skel-tl-connector {
+        right: auto;
+        left: 20px;
+        width: 20px;
+    }
+
+    .skel-tl-dot {
+        left: 20px;
     }
 }
