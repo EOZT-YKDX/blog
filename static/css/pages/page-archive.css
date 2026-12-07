@@ -1,0 +1,185 @@
+/* ========== 归档页：中心对称时间线 ========== */
+
+/* 时间线容器：作为中央垂直轴线的定位父级 */
+#archive-timeline {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--space-24);
+}
+
+/* 中央垂直轴线 */
+#archive-timeline::before {
+    content: "";
+
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+
+    width: var(--hairline);
+    transform: translateX(-50%);
+
+    background-color: var(--color-hairline);
+}
+
+/* ---------- 年份节点 ---------- */
+.timeline-year-item {
+    display: flex;
+    justify-content: center;
+}
+
+.timeline-year-node {
+    /* 叠在轴线上方，用不透明底色截断轴线 */
+    position: relative;
+    z-index: 1;
+
+    padding: var(--space-6) var(--space-16);
+
+    /* 药丸形状 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-pill);
+
+    /* 不透明背景：遮挡中央轴线 */
+    background-color: var(--color-canvas);
+
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    letter-spacing: var(--tracking-caption);
+    text-transform: uppercase;
+    color: var(--color-text-soft);
+
+    /* 极微弱阴影 */
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- 记录节点 ---------- */
+.timeline-item {
+    position: relative;
+
+    display: flex;
+}
+
+/* 卡片在轴线左侧 */
+.timeline-item.left {
+    flex-direction: row;
+}
+
+/* 卡片在轴线右侧 */
+.timeline-item.right {
+    flex-direction: row-reverse;
+}
+
+.timeline-card {
+    display: flex;
+    flex-direction: column;
+
+    width: calc(50% - 40px);
+
+    gap: var(--space-8);
+    padding: var(--space-20) var(--space-24);
+
+    /* 细边框 + 圆角 */
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+
+    /* 去掉 <a> 默认下划线 */
+    text-decoration: none;
+
+    transition: background-color var(--duration) var(--ease),
+                border-color var(--duration) var(--ease);
+}
+
+.timeline-card:hover {
+    background-color: var(--color-surface-lift);
+    border-color: var(--color-hairline-strong);
+}
+
+.timeline-card-date {
+    font-family: var(--font-mono);
+    font-size: var(--text-window);
+    letter-spacing: var(--tracking-caption);
+    text-transform: uppercase;
+    color: var(--color-text-dim);
+}
+
+.timeline-card-title {
+    font-size: var(--text-body);
+    font-weight: 400;
+    color: var(--color-text);
+}
+
+.timeline-card-meta {
+    font-size: var(--text-row);
+    line-height: 1.9;
+    color: var(--color-text-muted);
+}
+
+/* ---------- 中间圆点 ---------- */
+.timeline-dot {
+    position: absolute;
+    top: var(--space-24);
+    left: 50%;
+
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-signal);
+
+    transform: translate(-50%, -50%);
+    transition: transform var(--duration) var(--ease);
+
+    z-index: 1;
+}
+
+.timeline-dot:hover {
+    transform: translate(-50%, -50%) scale(1.4);
+}
+
+/* ---------- 空状态 ---------- */
+.archive-empty {
+    padding: var(--space-32) 0;
+
+    text-align: center;
+    font-size: var(--text-body);
+    color: var(--color-text-dim);
+}
+
+/* ---------- 响应式：移动端 ---------- */
+@media screen and (max-width: 768px) {
+    /* 轴线靠左 */
+    #archive-timeline::before {
+        left: var(--space-16);
+        transform: none;
+    }
+
+    /* 年份节点跟随轴线靠左 */
+    .timeline-year-item {
+        justify-content: flex-start;
+    }
+
+    .timeline-year-node {
+        margin-left: var(--space-16);
+        transform: translateX(-50%);
+    }
+
+    /* 所有卡片统一靠右单列 */
+    .timeline-item,
+    .timeline-item.left,
+    .timeline-item.right {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+
+    .timeline-card {
+        width: calc(100% - 48px);
+    }
+
+    /* 圆点靠左 */
+    .timeline-dot {
+        left: var(--space-16);
+    }
+}

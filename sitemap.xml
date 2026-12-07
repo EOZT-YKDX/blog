@@ -17,6 +17,14 @@
     <priority>0.8</priority>
   </url>
 
+  <!-- 归档：时间线随站点更新同步，改动较频繁 -->
+  <url>
+    <loc>https://ykdx.us.ci/archive</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
   <!-- 相册：列表页展示各相册封面，一并提交封面图 -->
   <url>
     <loc>https://ykdx.us.ci/album</loc>

@@ -230,6 +230,43 @@ singletons:
                     name: desc
                     widget: string
 
+  # 归档页
+  - name: archive
+    label: "归档页内容"
+    file: data/archive.json
+    fields:
+      - label: "页首"
+        name: archive
+        widget: object
+        fields:
+          - label: "标签"
+            name: label
+            widget: string
+          - label: "标题"
+            name: title
+            widget: string
+          - label: "导语"
+            name: lead
+            widget: string
+          - label: "归档条目（按日期自动降序，无需手动排序）"
+            name: items
+            widget: list
+            fields:
+              - label: "日期（YYYY/MM/DD）"
+                name: date
+                widget: string
+              - label: "标题"
+                name: title
+                widget: string
+              - label: "描述"
+                name: desc
+                widget: string
+                required: false
+              - label: "链接"
+                name: url
+                widget: string
+                required: false
+
   # 作品页
   - name: projects
     label: "作品页内容"
