@@ -46,6 +46,14 @@
     const TIP_LOADING = '<p class="loading-tip">正在加载文章...</p>';
     const TIP_ERROR   = '<p class="error-tip">文章加载失败，请稍后再试</p>';
 
+    // 正文末尾的「收起」按钮（追加在 .card-body-content 最下方）
+    const COLLAPSE_BTN = '<div class="collapse-btn-wrap"><button type="button" class="btn-collapse">收起内容</button></div>';
+
+    // 写入正文内容，并统一在末尾追加「收起」按钮
+    function setBodyContent(content, html) {
+        content.innerHTML = html + COLLAPSE_BTN;
+    }
+
     // ========== 正文解析 ==========
 
     // marked 缺失 / 解析失败时的兜底：转义后按行输出，保证内容可见且不被注入
@@ -113,7 +121,7 @@
         // 无 url（也无内嵌 body）：直接显示占位提示，不发起请求
         if (!state.url) {
             state.loaded = true;
-            card._bodyContent.innerHTML = TIP_EMPTY;
+            setBodyContent(card._bodyContent, TIP_EMPTY);
             return;
         }
 
@@ -124,14 +132,28 @@
             .then(function (md) {
                 state.loaded = true;
                 state.loading = false;
-                card._bodyContent.innerHTML = renderBody(md);
+                setBodyContent(card._bodyContent, renderBody(md));
             })
             .catch(function (err) {
                 state.loaded = true;
                 state.loading = false;
                 console.error("[archive] 文章加载失败：", err);
-                card._bodyContent.innerHTML = TIP_ERROR;
+                setBodyContent(card._bodyContent, TIP_ERROR);
             });
+    }
+
+    // 收起卡片：移除展开态并同步 aria，折叠动画结束后把卡片滚回视野中央
+    function collapseCard(card) {
+        // 仅展开态才执行收起，避免误触时反向展开
+        if (!card || !card.classList.contains("expanded")) return;
+
+        // 复用 toggleCard：移除 .expanded 并同步 aria-expanded="false"
+        toggleCard(card);
+
+        // 等折叠动画（--duration-drawer: 0.3s）结束后，把卡片滚回视野中央
+        setTimeout(function () {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 300);
     }
 
     // ========== DOM 构建 ==========
@@ -183,14 +205,14 @@
         if (state.inline) {
             // 内嵌 Markdown 已在数据里，直接解析，无需再发请求
             state.loaded = true;
-            content.innerHTML = renderBody(state.inline);
+            setBodyContent(content, renderBody(state.inline));
         } else if (state.url) {
             // 有真实 url：折叠时先挂加载占位，首次展开时才去请求
-            content.innerHTML = TIP_LOADING;
+            setBodyContent(content, TIP_LOADING);
         } else {
             // 无正文也无 url：显示敬请期待
             state.loaded = true;
-            content.innerHTML = TIP_EMPTY;
+            setBodyContent(content, TIP_EMPTY);
         }
 
         card._archiveState = state;
@@ -224,6 +246,14 @@
 
         // 点击卡片原地展开/收起正文（事件委托，一次绑定覆盖所有卡片）
         timeline.addEventListener("click", function (e) {
+            // 收起按钮：阻止冒泡，单独走收起逻辑，避免触发外层卡片的展开切换
+            const btn = e.target.closest(".btn-collapse");
+            if (btn) {
+                e.stopPropagation();
+                collapseCard(btn.closest(".timeline-card"));
+                return;
+            }
+
             const card = e.target.closest(".timeline-card");
             if (!card) return;
             toggleCard(card);
@@ -232,6 +262,10 @@
         // 键盘可达：Enter / Space 触发展开收起
         timeline.addEventListener("keydown", function (e) {
             if (e.key !== "Enter" && e.key !== " ") return;
+
+            // 收起按钮是原生 button，Enter/Space 会自动触发 click 事件，
+            // 交给上面的 click 委托统一处理，避免此处再 toggle 一次（造成二次切换）
+            if (e.target.closest(".btn-collapse")) return;
 
             const card = e.target.closest(".timeline-card");
             if (!card) return;

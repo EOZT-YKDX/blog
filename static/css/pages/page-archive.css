@@ -267,6 +267,46 @@
     color: var(--color-text-dim);
 }
 
+/* 收起按钮容器：居中，并与上方正文拉开距离 */
+.collapse-btn-wrap {
+    margin-top: var(--space-24);
+    margin-bottom: var(--space-12);
+
+    text-align: center;
+}
+
+/* 收起按钮：极简描边按钮，悬停时提亮 */
+.btn-collapse {
+    font-family: inherit;
+    font-size: var(--text-row);
+    line-height: 1.6;
+
+    padding: var(--space-6) var(--space-16);
+
+    background: transparent;
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: 4px;
+
+    color: var(--color-text-dim);
+
+    cursor: pointer;
+
+    transition:
+        color var(--duration) var(--ease),
+        border-color var(--duration) var(--ease);
+}
+
+.btn-collapse:hover {
+    color: var(--color-text-soft);
+    border-color: var(--color-hairline-strong);
+}
+
+/* 键盘焦点：沿用站点 focus-visible 描边规范 */
+.btn-collapse:focus-visible {
+    outline: var(--hairline) solid var(--color-signal);
+    outline-offset: var(--space-4);
+}
+
 /* 无正文时的占位提示 */
 .empty-tip {
     padding: var(--space-16) 0;
