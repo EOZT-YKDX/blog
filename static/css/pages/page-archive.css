@@ -240,6 +240,33 @@
     margin-top: var(--space-12);
 }
 
+/* 正文图片：限制在容器宽度内（避免撑破卡片），块级居中并圆角 */
+.card-body-content img {
+    display: block;
+
+    max-width: 100%;
+    height: auto;
+
+    margin: var(--space-16) auto;
+
+    border-radius: var(--radius-sm);
+}
+
+/* 图文混排容器：整体居中，覆盖浏览器默认的 1em 40px 外边距 */
+.card-body-content figure {
+    margin: var(--space-16) 0;
+
+    text-align: center;
+}
+
+/* 图注：弱化字号与颜色，紧贴图片下方 */
+.card-body-content figcaption {
+    margin-top: var(--space-8);
+
+    font-size: 0.85em;
+    color: var(--color-text-dim);
+}
+
 /* 无正文时的占位提示 */
 .empty-tip {
     padding: var(--space-16) 0;

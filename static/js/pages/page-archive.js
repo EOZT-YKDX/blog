@@ -48,6 +48,15 @@
 
     // ========== 正文解析 ==========
 
+    // marked 缺失 / 解析失败时的兜底：转义后按行输出，保证内容可见且不被注入
+    function escapeFallback(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\r\n?|\n/g, "<br>");
+    }
+
     // 用 marked 解析正文（Markdown 与 HTML 混排），返回 HTML 字符串。
     // 统一剥离 BOM 与开头的 YAML Frontmatter，避免被当作正文渲染。
     function renderBody(md) {
@@ -55,16 +64,19 @@
             .replace(/^\uFEFF/, "")                     // 去掉可能的 BOM
             .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, ""); // 剥离 YAML Frontmatter
 
-        // marked 未加载（CDN 被拦截 / 离线）时兜底：转义后按行输出，保证内容可见且不被注入
+        // marked 未加载（CDN 被拦截 / 离线）：打印告警并降级为转义文本
         if (!window.marked || typeof window.marked.parse !== "function") {
-            return text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\r\n?|\n/g, "<br>");
+            console.warn("[archive] marked.js 未加载，正文降级为纯文本渲染");
+            return escapeFallback(text);
         }
 
-        return window.marked.parse(text, { headerIds: false, mangle: false });
+        // 解析可能因异常输入抛错：捕获后打印错误并降级，避免正文区白屏
+        try {
+            return window.marked.parse(text, { headerIds: false, mangle: false });
+        } catch (err) {
+            console.error("[archive] Markdown 解析失败：", err);
+            return escapeFallback(text);
+        }
     }
 
     // 请求目标资源：用 arrayBuffer + TextDecoder 解码，确保 UTF-8 不乱码。
@@ -114,9 +126,10 @@
                 state.loading = false;
                 card._bodyContent.innerHTML = renderBody(md);
             })
-            .catch(function () {
+            .catch(function (err) {
                 state.loaded = true;
                 state.loading = false;
+                console.error("[archive] 文章加载失败：", err);
                 card._bodyContent.innerHTML = TIP_ERROR;
             });
     }
