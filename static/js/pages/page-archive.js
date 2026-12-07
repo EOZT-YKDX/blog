@@ -326,6 +326,70 @@
         App.pageBody.appendChild(create("p", "archive-empty", LIST_EMPTY));
     }
 
+    // ========== 图片灯箱：点击正文图片全屏预览 ==========
+    // 正文由 Markdown 动态渲染，无法给每张 <img> 单独绑定事件，
+    // 因此统一在 document 上做事件委托；全屏层只创建一次并复用
+    let lightbox = null;
+    let lightboxImage = null;
+
+    // 关闭灯箱：移除 .active 即隐藏（CSS 通过 opacity/visibility 过渡）
+    function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove("active");
+    }
+
+    // 构建灯箱：深色遮罩 + 居中图片；点击遮罩或图片本身、按 Esc 均可关闭
+    function buildLightbox() {
+        lightbox = create("div", "image-lightbox");
+        lightbox.setAttribute("role", "dialog");
+        lightbox.setAttribute("aria-modal", "true");
+        lightbox.setAttribute("aria-label", "图片全屏预览");
+
+        lightboxImage = create("img", "image-lightbox-image");
+        lightboxImage.decoding = "async";
+        lightbox.appendChild(lightboxImage);
+
+        // 点击遮罩或遮罩内的图片（图片点击会冒泡到这里）：关闭
+        lightbox.addEventListener("click", function (event) {
+            event.stopPropagation();
+            event.preventDefault();
+            closeLightbox();
+        });
+
+        // 按 Esc 关闭
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape") return;
+            if (!lightbox || !lightbox.classList.contains("active")) return;
+            closeLightbox();
+        });
+
+        document.body.appendChild(lightbox);
+    }
+
+    // 打开灯箱：复用遮罩，替换图片源后显示
+    function openLightbox(src, alt) {
+        if (!lightbox) buildLightbox();
+
+        lightboxImage.src = src;
+        lightboxImage.alt = alt || "";
+        lightbox.classList.add("active");
+    }
+
+    // 事件委托：拦截卡片正文（.card-body-content）内图片的点击
+    document.addEventListener("click", function (event) {
+        const target = event.target;
+
+        // 仅处理 <img>，且必须位于 .card-body-content 容器内
+        if (target.tagName !== "IMG") return;
+        if (!target.closest(".card-body-content")) return;
+
+        // 阻止冒泡与默认行为，避免触发外层卡片的展开/收起及链接跳转
+        event.stopPropagation();
+        event.preventDefault();
+
+        openLightbox(target.src, target.alt);
+    });
+
     // 骨架年份节点：与 .timeline-year 同尺寸的居中占位药丸
     function createSkeletonYear() {
         const wrap = create("div", "timeline-year-wrap");

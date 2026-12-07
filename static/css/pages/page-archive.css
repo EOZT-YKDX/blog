@@ -250,6 +250,9 @@
     margin: var(--space-16) auto;
 
     border-radius: var(--radius-sm);
+
+    /* 图片可点击放大，鼠标悬浮时给出可交互提示 */
+    cursor: zoom-in;
 }
 
 /* 图文混排容器：整体居中，覆盖浏览器默认的 1em 40px 外边距 */
@@ -339,6 +342,57 @@
     text-align: center;
     font-size: var(--text-body);
     color: var(--color-text-dim);
+}
+
+/* ========== 归档页：图片全屏预览（灯箱） ========== */
+/* 全屏遮罩：固定定位铺满视口，黑色半透明 + 背景模糊，图片 Flex 居中 */
+.image-lightbox {
+    /* 定位 */
+    position: fixed;
+    inset: 0;
+
+    /* 层级：压过导航栏与抽屉，确保预览始终在最上层 */
+    z-index: 9999;
+
+    /* 布局 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    /* 装饰：黑色半透明遮罩 + 背景模糊，突出图片本身 */
+    background: rgba(0, 0, 0, 0.85);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+
+    /* 默认隐藏：透明且不拦截鼠标事件 */
+    opacity: 0;
+    pointer-events: none;
+
+    /* 动画 */
+    transition: opacity 0.3s ease;
+}
+
+/* 激活态：淡入并恢复交互 */
+.image-lightbox.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 预览图片：限制在视口 90% 内等比缩放，圆角 + 阴影 */
+.image-lightbox-image {
+    /* 大小 */
+    max-width: 90vw;
+    max-height: 90vh;
+
+    /* 填充方式：保持原始比例，完整展示 */
+    object-fit: contain;
+
+    /* 装饰 */
+    border-radius: 4px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+
+    /* 交互：鼠标悬停提示可点击关闭 */
+    cursor: zoom-out;
 }
 
 /* ---------- 响应式：移动端 ---------- */
