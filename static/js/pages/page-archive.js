@@ -1,6 +1,7 @@
 /**
  * 归档页渲染
- * 数据来自 data/archive.json：按年份分组、左右交替的中心对称时间线
+ * 页面加载时通过 fetch 请求 data/archive.json 动态获取归档列表，
+ * 按年份分组、左右交替渲染中心对称时间线。
  *
  * 结构：
  *   年份节点 .timeline-year-item > .timeline-year-node
@@ -8,13 +9,12 @@
  *   卡片内部 .card-header（日期/标题/简述，默认可见）
  *             + .card-body（正文区域，默认隐藏）
  *
- * 交互：点击 .timeline-card 原地展开/收起（手风琴，无弹窗）。
- *       展开时按需异步加载正文（带缓存，避免重复请求）：
- *         - url 为 "#" 或空  -> 显示「目前站长还没留下完整文章，敬请期待」
- *         - url 指向 GitHub Raw 的 .md/.txt 文件：
- *              · .md 用轻量正则解析为基础 HTML（标题/加粗/换行）
- *              · .txt 等纯文本按行安全渲染（换行转 <br>）
- *         - 请求失败        -> 显示「文章加载失败，请稍后再试」
+ * 数据流程：
+ *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
+ *             -> 请求失败或列表为空显示「暂时还没有任何归档记录」
+ *   2. 展开：点击卡片按需 fetch 该条的 url（GitHub Raw 的 Markdown/纯文本），
+ *            用 arrayBuffer + TextDecoder 解码，再用轻量正则解析为基础 HTML
+ *             -> 失败显示「文章加载失败，请稍后再试」
  */
 
 (function () {
@@ -33,7 +33,14 @@
     const MARGIN_PER_DAY = 1;     // 每差一天增加的像素
     const MARGIN_FIRST = 18;      // 每年第一条的固定 margin-top
 
-    // 正文区域的三种提示文案（集中管理，便于后续统一调整）
+    // 归档数据地址（相对站点根，与其它页面 data/*.json 保持一致）
+    const DATA_URL = "./data/archive.json";
+
+    // 列表级提示文案
+    const LIST_LOADING = "正在加载归档数据...";
+    const LIST_EMPTY   = "暂时还没有任何归档记录";
+
+    // 卡片正文区域的三种提示文案（集中管理，便于后续统一调整）
     const TIP_EMPTY   = '<p class="empty-tip">目前站长还没留下完整文章，敬请期待</p>';
     const TIP_LOADING = '<p class="loading-tip">加载中...</p>';
     const TIP_ERROR   = '<p class="error-tip">文章加载失败，请稍后再试</p>';
@@ -82,7 +89,8 @@
     }
 
     // 将基础 Markdown 转换为 HTML（轻量正则实现，未引入 marked.js）。
-    // 支持：#~###### 标题、空行分段、行内加粗/斜体/代码。
+    // 规则：# -> <h2>、## -> <h3>…（正文标题从 h2 起，h1 留给页面标题）
+    //       **加粗** -> <strong>，换行统一替换为 <br>
     function markdownToHtml(md) {
         const lines = String(md).replace(/\r\n?/g, "\n").split("\n");
         const out = [];
@@ -90,22 +98,16 @@
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
 
-            // 空行：跳过，段与段之间由块级元素的间距自然分隔
-            if (line.trim() === "") continue;
-
-            // 标题：# ~ ######
             const heading = line.match(/^(#{1,6})\s+(.+)$/);
             if (heading) {
-                const level = heading[1].length;
+                const level = Math.min(heading[1].length + 1, 6);
                 out.push("<h" + level + ">" + inlineMarkdown(heading[2]) + "</h" + level + ">");
-                continue;
+            } else {
+                out.push(inlineMarkdown(line));
             }
-
-            // 普通段落
-            out.push("<p>" + inlineMarkdown(line) + "</p>");
         }
 
-        return out.join("");
+        return out.join("<br>");
     }
 
     // 纯文本内容：转义后把换行替换为 <br>，按行安全渲染
@@ -215,10 +217,10 @@
     }
 
     // ========== 渲染 ==========
-    App.register("archive", function renderArchive(archive) {
-        if (!archive || !App.pageBody) return;
 
-        App.renderHead(archive);
+    // 渲染时间线列表（复用之前的算法：年份节点 / 左右交替 / 动态间距）
+    function renderTimeline(items) {
+        if (!App.pageBody) return;
 
         // 时间线容器放在单列区块内
         const block = create("section", "page-block page-block-single");
@@ -250,21 +252,15 @@
         });
 
         // 按日期降序（最新在前），不改动原数据
-        const items = (archive.items || []).slice().sort(function (a, b) {
+        const sorted = items.slice().sort(function (a, b) {
             return toTimestamp(b.date) - toTimestamp(a.date);
         });
-
-        // 无数据：给出空状态提示
-        if (!items.length) {
-            timeline.appendChild(create("p", "archive-empty", "暂无归档"));
-            return;
-        }
 
         let currentYear = null; // 当前遍历到的年份
         let prevTime = null;    // 上一条记录的日期时间戳（用于算天数差）
         let isRight = true;     // 左右交替索引：true -> .right，false -> .left
 
-        items.forEach(function (record) {
+        sorted.forEach(function (record) {
             const time = toTimestamp(record.date);
             const year = record.date.slice(0, 4); // 取 YYYY
 
@@ -293,5 +289,41 @@
             prevTime = time;
             isRight = !isRight;
         });
+    }
+
+    // 空状态 / 加载失败：正文位置给出统一提示
+    function renderEmpty() {
+        if (!App.pageBody) return;
+        App.pageBody.innerHTML = "";
+        App.pageBody.appendChild(create("p", "archive-empty", LIST_EMPTY));
+    }
+
+    // 归档页入口：自己 fetch 归档数据，渲染前显示加载提示
+    App.register("archive", function renderArchive() {
+        if (!App.pageBody) return;
+
+        // 数据返回前：先显示加载提示
+        App.pageBody.innerHTML = "";
+        App.pageBody.appendChild(create("p", "loading-tip", LIST_LOADING));
+
+        fetchText(DATA_URL)
+            .then(JSON.parse)
+            .then(function (data) {
+                const archive = data && data.archive;
+                const items = (archive && archive.items) || [];
+
+                // 请求成功但列表为空：同样按「暂无归档」处理
+                if (!items.length) {
+                    renderEmpty();
+                    return;
+                }
+
+                App.renderHead(archive);
+                renderTimeline(items);
+            })
+            .catch(function () {
+                // 请求失败（网络错误 / 404 / JSON 解析失败）统一提示暂无归档
+                renderEmpty();
+            });
     });
 })();
