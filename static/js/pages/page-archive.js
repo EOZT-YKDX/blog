@@ -4,15 +4,18 @@
  * 按年份分组，在双列（Masonry）布局中左右物理隔离地渲染卡片。
  *
  * 结构：
- *   时间线容器 #archive-timeline（flex 单列，纵向排列各年份分组）
+ *   时间线容器 #archive-timeline（flex 单列，::before 为贯穿中央的轴线）
  *     年份分组 .timeline-section
  *       > .timeline-year-wrap > .timeline-year（横跨中间的年份节点）
  *       > .timeline-columns（双列容器）
  *           .timeline-col.left-col（该年左侧卡片列）
  *           .timeline-col.right-col（该年右侧卡片列）
- *             卡片 .timeline-card
- *               .card-header（日期/标题/简述，始终可见）
- *               .card-body-wrapper（grid 折叠容器）> .card-body-content（正文内容）
+ *             记录节点 .timeline-item.left/right
+ *               .timeline-card
+ *                 .card-header（日期/标题/简述，始终可见）
+ *                 .card-body-wrapper（grid 折叠容器）> .card-body-content（正文内容）
+ *               .timeline-connector（连接卡片与中轴的横向虚线）
+ *               .timeline-dot（中轴圆点）
  *
  * 数据流程：
  *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
@@ -149,7 +152,10 @@
     }
 
     // 单条记录卡片：卡片本身可点击展开/收起，不再是 <a> 链接
-    function createRecord(record) {
+    function createRecord(record, side) {
+        // 记录节点：卡片 + 横向虚线 + 中轴圆点（side 决定左右，影响圆点落轴方向）
+        const item = create("div", "timeline-item " + side);
+
         const card = create("div", "timeline-card");
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
@@ -192,7 +198,13 @@
         card._archiveState = state;
         card._bodyContent = content;
 
-        return card;
+        item.appendChild(card);
+        // 横向虚线：连接卡片边缘与中轴圆点
+        item.appendChild(create("div", "timeline-connector"));
+        // 圆点：精确压在中轴线上
+        item.appendChild(create("div", "timeline-dot"));
+
+        return item;
     }
 
     // 年份分组节点：年份节点（横跨中间）+ 左右两列（物理隔离）
@@ -207,12 +219,12 @@
 
         const leftCol = create("div", "timeline-col left-col");
         leftRecords.forEach(function (record) {
-            leftCol.appendChild(createRecord(record));
+            leftCol.appendChild(createRecord(record, "left"));
         });
 
         const rightCol = create("div", "timeline-col right-col");
         rightRecords.forEach(function (record) {
-            rightCol.appendChild(createRecord(record));
+            rightCol.appendChild(createRecord(record, "right"));
         });
 
         columns.appendChild(leftCol);

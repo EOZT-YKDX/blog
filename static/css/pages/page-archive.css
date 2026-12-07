@@ -1,14 +1,37 @@
 /* ========== 归档页：按年份分组的双列 Masonry ========== */
 
-/* 时间线容器：纵向排列各年份分组 */
+/* 时间线容器：纵向排列各年份分组，::before 为贯穿中央的轴线 */
 #archive-timeline {
+    position: relative;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-40);
 }
 
+/* 贯穿中轴线：绝对定位在正中间，宽度 2px，上下贯穿整个容器 */
+#archive-timeline::before {
+    content: "";
+
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+
+    width: 2px;
+    transform: translateX(-50%);
+
+    background-color: var(--color-hairline-strong);
+
+    /* 置于内容之下，年份药丸与卡片的不透明背景会将其遮挡 */
+    z-index: 0;
+}
+
 /* ---------- 年份分组 ---------- */
 .timeline-section {
+    position: relative;
+    z-index: 1;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-24);
@@ -16,6 +39,8 @@
 
 /* 年份节点：横跨中间 */
 .timeline-year-wrap {
+    position: relative;
+
     display: flex;
     justify-content: center;
 }
@@ -27,6 +52,7 @@
     border: var(--hairline) solid var(--color-hairline);
     border-radius: var(--radius-pill);
 
+    /* 不透明背景遮挡背后的中轴线，形成「串珠」效果 */
     background-color: var(--color-canvas);
 
     font-family: var(--font-mono);
@@ -40,25 +66,35 @@
 }
 
 /* ---------- 左右两列（物理隔离的 Masonry） ---------- */
-/* 用 grid 双列 + align-items:start，两列顶部对齐、高度互相独立，
+/* 用 flex 双列 + align-items:flex-start，两列顶部对齐、高度互相独立，
    展开某一列中的卡片只影响本列高度，不会挤压另一列 */
 .timeline-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-    gap: var(--space-32);
+    display: flex;
+    align-items: flex-start;
 }
 
 .timeline-col {
+    /* 各占 50%，无间隙，两列在中轴线处相接 */
+    flex: 0 0 50%;
+    width: 50%;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-24);
+}
+
+/* 记录节点：相对定位，供横向虚线与中轴圆点绝对定位 */
+.timeline-item {
+    position: relative;
 }
 
 /* ---------- 卡片 ---------- */
 .timeline-card {
     display: flex;
     flex-direction: column;
+
+    /* 内侧预留 40px，给横向虚线与中轴圆点留位 */
+    width: calc(100% - 40px);
 
     padding: 24px 30px;
 
@@ -80,6 +116,15 @@
         box-shadow var(--duration-drawer) var(--ease);
 }
 
+/* 左列卡片靠外（靠左），右列卡片靠外（靠右），内侧 40px 留给虚线与圆点 */
+.timeline-item.left .timeline-card {
+    margin-right: auto;
+}
+
+.timeline-item.right .timeline-card {
+    margin-left: auto;
+}
+
 /* 悬停：轻微提亮，提示可点击 */
 .timeline-card:hover {
     background-color: var(--color-surface-lift);
@@ -94,7 +139,59 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
-/* 卡片头部：日期 / 标题 / 简述，纵向排列 */
+/* ---------- 横向虚线：连接卡片边缘与中轴圆点 ---------- */
+.timeline-connector {
+    position: absolute;
+    top: 32px;
+
+    height: 0;
+    border-top: var(--hairline) dashed var(--color-hairline-strong);
+
+    z-index: 1;
+}
+
+/* 左列：虚线从中轴向右延伸到卡片右缘 */
+.timeline-item.left .timeline-connector {
+    right: 0;
+    width: 40px;
+}
+
+/* 右列：虚线从中轴向左延伸到卡片左缘 */
+.timeline-item.right .timeline-connector {
+    left: 0;
+    width: 40px;
+}
+
+/* ---------- 中轴圆点：精确压在中轴线上 ---------- */
+.timeline-dot {
+    position: absolute;
+    top: 32px;
+
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+
+    background-color: var(--color-signal);
+
+    /* 背景色描边，干净地打断背后的轴线 */
+    box-shadow: 0 0 0 3px var(--color-canvas);
+
+    z-index: 2;
+}
+
+/* 左列圆点位于节点右缘，用 transform 精确压到中轴线上 */
+.timeline-item.left .timeline-dot {
+    right: 0;
+    transform: translate(50%, -50%);
+}
+
+/* 右列圆点位于节点左缘 */
+.timeline-item.right .timeline-dot {
+    left: 0;
+    transform: translate(-50%, -50%);
+}
+
+/* ---------- 卡片头部 ---------- */
 .card-header {
     display: flex;
     flex-direction: column;
@@ -203,9 +300,52 @@
 
 /* ---------- 响应式：移动端 ---------- */
 @media screen and (max-width: 768px) {
+    /* 轴线移到左侧，所有卡片靠右，形成单列时间线 */
+    #archive-timeline::before {
+        left: 20px;
+    }
+
+    /* 年份药丸对齐到左轴线 */
+    .timeline-year-wrap {
+        justify-content: flex-start;
+    }
+
+    .timeline-year {
+        transform: translateX(calc(-50% + 20px));
+    }
+
     /* 双列合并为单列，左右顺序自然上下排列 */
     .timeline-columns {
-        grid-template-columns: 1fr;
-        gap: var(--space-24);
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .timeline-col {
+        width: 100%;
+        flex: none;
+    }
+
+    /* 所有卡片靠右，左侧留出轴线 + 虚线 + 圆点区域 */
+    .timeline-item.left .timeline-card,
+    .timeline-item.right .timeline-card {
+        margin-left: 40px;
+        margin-right: 0;
+        width: calc(100% - 40px);
+    }
+
+    /* 虚线从圆点向右延伸到卡片左缘 */
+    .timeline-item.left .timeline-connector,
+    .timeline-item.right .timeline-connector {
+        right: auto;
+        left: 20px;
+        width: 20px;
+    }
+
+    /* 圆点统一压到左轴线上 */
+    .timeline-item.left .timeline-dot,
+    .timeline-item.right .timeline-dot {
+        right: auto;
+        left: 20px;
+        transform: translate(-50%, -50%);
     }
 }
