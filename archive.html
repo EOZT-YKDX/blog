@@ -106,6 +106,22 @@
             </section>
         </main>
 
+        <!-- 阅读模态框：点击时间线卡片放大阅读 -->
+        <div id="reading-modal" class="reading-modal hidden" aria-hidden="true">
+            <div class="reading-modal-overlay" data-close-modal></div>
+            <div class="reading-content" role="dialog" aria-modal="true" aria-labelledby="reading-modal-title">
+                <button class="reading-modal-close" type="button" data-close-modal aria-label="关闭阅读视图">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+                    </svg>
+                </button>
+
+                <p class="reading-modal-date" id="reading-modal-date"></p>
+                <h2 class="reading-modal-title" id="reading-modal-title"></h2>
+                <div class="reading-modal-body" id="reading-modal-body"></div>
+            </div>
+        </div>
+
         <!-- 页脚 -->
         <footer class="site-footer">
             <div class="shell footer-inner">
