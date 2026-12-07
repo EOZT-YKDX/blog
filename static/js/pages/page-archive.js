@@ -1,28 +1,26 @@
 /**
  * 归档页渲染
  * 页面加载时通过 fetch 请求 data/archive.json 动态获取归档列表，
- * 按年份分组，在双列（Masonry）布局中左右物理隔离地渲染卡片。
+ * 按日期全局降序后，在同一根中轴线上左右交替渲染卡片（单列时间线）。
  *
  * 结构：
  *   时间线容器 #archive-timeline（flex 单列，::before 为贯穿中央的轴线）
- *     年份分组 .timeline-section
- *       > .timeline-year-wrap > .timeline-year（横跨中间的年份节点）
- *       > .timeline-columns（双列容器）
- *           .timeline-col.left-col（该年左侧卡片列）
- *           .timeline-col.right-col（该年右侧卡片列）
- *             记录节点 .timeline-item.left/right
- *               .timeline-card
- *                 .card-header（日期/标题/简述，始终可见）
- *                 .card-body-wrapper（grid 折叠容器）> .card-body-content（正文内容）
- *               .timeline-connector（连接卡片与中轴的横向虚线）
- *               .timeline-dot（中轴圆点）
+ *     年份节点 .timeline-year-wrap > .timeline-year（居中，进入新年份时插入）
+ *     记录节点 .timeline-item.left/right（左右交替，直接挂在容器下）
+ *       .timeline-card
+ *         .card-header（日期/标题/简述，始终可见）
+ *         .card-body-wrapper（grid 折叠容器）> .card-body-content（正文内容）
+ *       .timeline-connector（连接卡片与中轴的横向虚线）
+ *       .timeline-dot（中轴圆点）
  *
  * 数据流程：
  *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
  *             -> 请求失败或列表为空显示「暂时还没有任何归档记录」
- *   2. 分组：按日期降序后按年份分组（Map 保序，年份由新到旧）；
- *             每个年份内再左右交替分配（第一条固定右侧），两列互相独立
- *   3. 展开：点击卡片通过 grid-template-rows 过渡平滑展开 .card-body-content；
+ *   2. 排序：按日期全局降序（最新在前），左右按全局索引奇偶交替；
+ *             相邻两篇文章（无论左右）按天数差计算 margin-top，
+ *             天数差越大间距越大（20px + 天数差 * 2px，上限 100px）
+ *   3. 年份：遍历到新年份时插入居中年份节点，并重置间距基准（该年第一篇不再与上年末篇比较）
+ *   4. 展开：点击卡片通过 grid-template-rows 过渡平滑展开 .card-body-content；
  *             正文优先用内嵌 body 字段，其次按需请求 url（GitHub Markdown），
  *             两者都为空时显示「敬请期待」占位提示
  */
@@ -160,9 +158,15 @@
     }
 
     // 单条记录卡片：卡片本身可点击展开/收起，不再是 <a> 链接
-    function createRecord(record, side) {
+    // marginTop：与全局上一篇文章按天数差计算的间距，由调用方传入
+    function createRecord(record, side, marginTop) {
         // 记录节点：卡片 + 横向虚线 + 中轴圆点（side 决定左右，影响圆点落轴方向）
         const item = create("div", "timeline-item " + side);
+
+        // 时间差间距：天数差越大间距越大，直接作为节点的上外边距
+        if (marginTop > 0) {
+            item.style.marginTop = marginTop + "px";
+        }
 
         const card = create("div", "timeline-card");
         card.setAttribute("role", "button");
@@ -215,36 +219,9 @@
         return item;
     }
 
-    // 年份分组节点：年份节点（横跨中间）+ 左右两列（物理隔离）
-    function createYearSection(year, leftRecords, rightRecords) {
-        const section = create("div", "timeline-section");
-
-        // 年份节点，横跨中间
-        section.appendChild(createYearNode(year));
-
-        // 左右两列容器
-        const columns = create("div", "timeline-columns");
-
-        const leftCol = create("div", "timeline-col left-col");
-        leftRecords.forEach(function (record) {
-            leftCol.appendChild(createRecord(record, "left"));
-        });
-
-        const rightCol = create("div", "timeline-col right-col");
-        rightRecords.forEach(function (record) {
-            rightCol.appendChild(createRecord(record, "right"));
-        });
-
-        columns.appendChild(leftCol);
-        columns.appendChild(rightCol);
-        section.appendChild(columns);
-
-        return section;
-    }
-
     // ========== 渲染 ==========
 
-    // 渲染归档列表：按年份分组，每组内左右两列独立排列
+    // 渲染归档列表：按日期全局降序，在同一中轴线上左右交替排列
     function renderTimeline(items) {
         if (!App.pageBody) return;
 
@@ -282,29 +259,38 @@
             return toTimestamp(b.date) - toTimestamp(a.date);
         });
 
-        // 按年份分组：Map 保序（年份由新到旧），组内保持降序
-        const groups = new Map();
-        sorted.forEach(function (record) {
+        const DAY_MS = 24 * 60 * 60 * 1000; // 一天的毫秒数
+        const BASE_GAP = 20;                // 基础间距（px）
+        const GAP_PER_DAY = 2;              // 每相差一天增加的间距（px）
+        const GAP_MAX = 100;                // 间距上限（px）
+
+        let prevDate = null; // 全局上一篇文章的日期（时间差基准，跨年份会重置）
+        let prevYear = null; // 上一篇文章的年份，用于在进入新年份时插入年份节点
+
+        sorted.forEach(function (record, index) {
             const year = record.date.slice(0, 4); // 取 YYYY
-            if (!groups.has(year)) groups.set(year, []);
-            groups.get(year).push(record);
-        });
+            const current = toTimestamp(record.date);
 
-        // 遍历年份组，每年生成一个 .timeline-section
-        groups.forEach(function (records, year) {
-            const leftRecords = [];
-            const rightRecords = [];
+            // 进入新年份：插入居中年份节点，并重置间距计算基准
+            if (year !== prevYear) {
+                timeline.appendChild(createYearNode(year));
+                prevDate = null;
+                prevYear = year;
+            }
 
-            records.forEach(function (record, index) {
-                // 每年第一条固定右侧，随后左右交替，保证两列物理隔离
-                if (index % 2 === 0) {
-                    rightRecords.push(record);
-                } else {
-                    leftRecords.push(record);
-                }
-            });
+            // 与全局上一篇文章（无论左右）的天数差决定间距；新年份第一篇无基准
+            let marginTop = 0;
+            if (prevDate !== null) {
+                const dayDiff = Math.round((prevDate - current) / DAY_MS);
+                marginTop = Math.min(GAP_MAX, BASE_GAP + dayDiff * GAP_PER_DAY);
+            }
 
-            timeline.appendChild(createYearSection(year, leftRecords, rightRecords));
+            // 按全局索引奇偶左右交替，第一条固定右侧
+            const side = index % 2 === 0 ? "right" : "left";
+
+            timeline.appendChild(createRecord(record, side, marginTop));
+
+            prevDate = current;
         });
     }
 

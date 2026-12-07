@@ -1,12 +1,15 @@
-/* ========== 归档页：按年份分组的双列 Masonry ========== */
+/* ========== 归档页：全局时间线（左右交替） ========== */
 
-/* 时间线容器：纵向排列各年份分组，::before 为贯穿中央的轴线 */
+/* 时间线容器：纵向排列年份节点与卡片，::before 为贯穿中央的轴线 */
 #archive-timeline {
     position: relative;
 
     display: flex;
     flex-direction: column;
-    gap: var(--space-40);
+
+    /* 圆点与横向虚线共用的垂直坐标（与卡片头部「日期行」中心对齐）：
+       卡片 padding-top 24px + 日期行半高约 8px ≈ 32px，两者 top 必须始终一致 */
+    --timeline-node-top: 32px;
 }
 
 /* 贯穿中轴线：绝对定位在正中间，宽度 2px，上下贯穿整个容器 */
@@ -27,22 +30,21 @@
     z-index: 0;
 }
 
-/* ---------- 年份分组 ---------- */
-.timeline-section {
+/* ---------- 年份节点 ---------- */
+.timeline-year-wrap {
     position: relative;
     z-index: 1;
 
     display: flex;
-    flex-direction: column;
-    gap: var(--space-24);
+    justify-content: center;
+
+    /* 上/下留白，替代容器 gap：上文与年份、年份与首篇文章之间的间距 */
+    margin: var(--space-32) 0 var(--space-24);
 }
 
-/* 年份节点：横跨中间 */
-.timeline-year-wrap {
-    position: relative;
-
-    display: flex;
-    justify-content: center;
+/* 最顶部年份节点：不留上边距，避免中轴线在顶部裸露一截 */
+.timeline-year-wrap:first-child {
+    margin-top: 0;
 }
 
 .timeline-year {
@@ -65,27 +67,10 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* ---------- 左右两列（物理隔离的 Masonry） ---------- */
-/* 用 flex 双列 + align-items:flex-start，两列顶部对齐、高度互相独立，
-   展开某一列中的卡片只影响本列高度，不会挤压另一列 */
-.timeline-columns {
-    display: flex;
-    align-items: flex-start;
-}
-
-.timeline-col {
-    /* 各占 50%，无间隙，两列在中轴线处相接 */
-    flex: 0 0 50%;
-    width: 50%;
-
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-24);
-}
-
-/* 记录节点：相对定位，供横向虚线与中轴圆点绝对定位 */
+/* 记录节点：直接挂在时间线容器下，相对定位供虚线与圆点绝对定位 */
 .timeline-item {
     position: relative;
+    z-index: 1;
 }
 
 /* ---------- 卡片 ---------- */
@@ -93,8 +78,8 @@
     display: flex;
     flex-direction: column;
 
-    /* 内侧预留 40px，给横向虚线与中轴圆点留位 */
-    width: calc(100% - 40px);
+    /* 卡片占半宽，内侧再预留 40px 给横向虚线与中轴圆点留位 */
+    width: calc(50% - 40px);
 
     padding: 24px 30px;
 
@@ -116,7 +101,7 @@
         box-shadow var(--duration-drawer) var(--ease);
 }
 
-/* 左列卡片靠外（靠左），右列卡片靠外（靠右），内侧 40px 留给虚线与圆点 */
+/* 左卡靠外（靠左），右卡靠外（靠右），内侧 40px 留给虚线与圆点 */
 .timeline-item.left .timeline-card {
     margin-right: auto;
 }
@@ -142,7 +127,7 @@
 /* ---------- 横向虚线：连接卡片边缘与中轴圆点 ---------- */
 .timeline-connector {
     position: absolute;
-    top: 32px;
+    top: var(--timeline-node-top); /* 与圆点 top 完全一致 */
 
     height: 0;
     border-top: var(--hairline) dashed var(--color-hairline-strong);
@@ -150,22 +135,25 @@
     z-index: 1;
 }
 
-/* 左列：虚线从中轴向右延伸到卡片右缘 */
+/* 左卡：虚线右端压在中轴，向左延伸 40px 到卡片右缘 */
 .timeline-item.left .timeline-connector {
-    right: 0;
+    right: 50%;
     width: 40px;
 }
 
-/* 右列：虚线从中轴向左延伸到卡片左缘 */
+/* 右卡：虚线左端压在中轴，向右延伸 40px 到卡片左缘 */
 .timeline-item.right .timeline-connector {
-    left: 0;
+    left: 50%;
     width: 40px;
 }
 
 /* ---------- 中轴圆点：精确压在中轴线上 ---------- */
 .timeline-dot {
     position: absolute;
-    top: 32px;
+    top: var(--timeline-node-top);
+    left: 50%;
+    /* -50% Y 让 top 指向圆心，使圆心与虚线（height:0 的 border-top）精确重合 */
+    transform: translate(-50%, -50%);
 
     width: 10px;
     height: 10px;
@@ -177,18 +165,6 @@
     box-shadow: 0 0 0 3px var(--color-canvas);
 
     z-index: 2;
-}
-
-/* 左列圆点位于节点右缘，用 transform 精确压到中轴线上 */
-.timeline-item.left .timeline-dot {
-    right: 0;
-    transform: translate(50%, -50%);
-}
-
-/* 右列圆点位于节点左缘 */
-.timeline-item.right .timeline-dot {
-    left: 0;
-    transform: translate(-50%, -50%);
 }
 
 /* ---------- 卡片头部 ---------- */
@@ -314,17 +290,6 @@
         transform: translateX(calc(-50% + 20px));
     }
 
-    /* 双列合并为单列，左右顺序自然上下排列 */
-    .timeline-columns {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .timeline-col {
-        width: 100%;
-        flex: none;
-    }
-
     /* 所有卡片靠右，左侧留出轴线 + 虚线 + 圆点区域 */
     .timeline-item.left .timeline-card,
     .timeline-item.right .timeline-card {
@@ -342,10 +307,7 @@
     }
 
     /* 圆点统一压到左轴线上 */
-    .timeline-item.left .timeline-dot,
-    .timeline-item.right .timeline-dot {
-        right: auto;
+    .timeline-dot {
         left: 20px;
-        transform: translate(-50%, -50%);
     }
 }
