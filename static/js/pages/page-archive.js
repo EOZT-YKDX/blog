@@ -14,7 +14,7 @@
  *       .timeline-dot（中轴圆点）
  *
  * 数据流程：
- *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
+ *   1. 初始化：fetch data/archive.json -> 数据返回前显示扫光骨架时间线（减少动态时跳过）
  *             -> 请求失败或列表为空显示「暂时还没有任何归档记录」
  *   2. 排序：按日期全局降序（最新在前），左右按全局索引奇偶交替；
  *             相邻两篇文章（无论左右）按天数差计算 margin-top，
@@ -38,8 +38,7 @@
     const DATA_URL = "./data/archive.json";
 
     // 列表级提示文案
-    const LIST_LOADING = "正在加载归档数据...";
-    const LIST_EMPTY   = "暂时还没有任何归档记录";
+    const LIST_EMPTY = "暂时还没有任何归档记录";
 
     // 卡片正文为空时的占位提示
     const TIP_EMPTY = '<p class="empty-tip">目前站长还没留下完整文章，敬请期待</p>';
@@ -301,13 +300,56 @@
         App.pageBody.appendChild(create("p", "archive-empty", LIST_EMPTY));
     }
 
-    // 归档页入口：自己 fetch 归档数据，渲染前显示加载提示
+    // 构建一条骨架时间线记录：复用 .timeline-item/.timeline-connector/.timeline-dot 布局，
+    // 卡片本体用 .skel-timeline-card（与 .timeline-card 同尺寸，但无交互）
+    function createSkeletonRecord(side) {
+        const item = create("div", "timeline-item " + side + " skel-item");
+
+        const card = create("div", "skel-timeline-card");
+        const header = create("div", "card-header");
+        header.appendChild(window.Skeleton.block("skel-block-date"));
+        header.appendChild(window.Skeleton.block("skel-block-title"));
+        header.appendChild(window.Skeleton.block("skel-block-desc"));
+        card.appendChild(header);
+        item.appendChild(card);
+
+        item.appendChild(create("div", "timeline-connector"));
+        item.appendChild(create("div", "timeline-dot"));
+
+        return item;
+    }
+
+    // 数据返回前：渲染骨架时间线（减少动态 / 脚本缺失时直接跳过，等真实内容显示最终状态）
+    function renderSkeleton() {
+        if (!App.pageBody) return;
+        if (!window.Skeleton || !window.Skeleton.supported) return;
+
+        const block = create("section", "page-block page-block-single");
+        const body = create("div", "block-body");
+        const timeline = create("div", "timeline");
+        timeline.id = "archive-timeline"; // 复用轴线与圆点定位变量
+        body.appendChild(timeline);
+        block.appendChild(body);
+
+        App.pageBody.innerHTML = "";
+        App.pageBody.appendChild(block);
+
+        // 整个时间线盖一层扫光
+        window.Skeleton.shine(timeline);
+
+        // 三条占位记录：左右交替，与真实卡片布局一致
+        for (let i = 0; i < 3; i++) {
+            const side = i % 2 === 0 ? "right" : "left";
+            timeline.appendChild(createSkeletonRecord(side));
+        }
+    }
+
+    // 归档页入口：自己 fetch 归档数据，渲染前显示骨架时间线
     App.register("archive", function renderArchive() {
         if (!App.pageBody) return;
 
-        // 数据返回前：先显示加载提示
-        App.pageBody.innerHTML = "";
-        App.pageBody.appendChild(create("p", "loading-tip", LIST_LOADING));
+        // 数据返回前：渲染骨架时间线（减少动态 / 脚本缺失时自动跳过）
+        renderSkeleton();
 
         fetchText(DATA_URL)
             .then(JSON.parse)

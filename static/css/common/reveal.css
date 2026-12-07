@@ -1,0 +1,28 @@
+/* ========== 淡入上移（滚动进入视口时触发） ========== */
+/* 参数：时长 800ms，上移 30px，缓动 cubic-bezier(0.33, 1, 0.68, 1)
+   渐进增强：.reveal 隐藏态只由 reveal.js 施加；脚本未执行或出错时，
+   元素没有 .reveal 类，内容始终保持可见。 */
+
+.reveal {
+    opacity: 0;
+    transform: translateY(30px);
+
+    transition:
+        opacity 0.8s cubic-bezier(0.33, 1, 0.68, 1),
+        transform 0.8s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* 进入视口：JS 添加 .is-visible，元素上移回原位并淡入 */
+.reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* 系统开启"减少动态"：直接显示最终状态，不做位移与淡入 */
+@media (prefers-reduced-motion: reduce) {
+    .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}

@@ -241,8 +241,19 @@
 
         if (!window.albumPhotos) return;
 
+        // 照片扫描完成前：在网格中摆出与照片同尺寸的灰色占位块，并覆盖扫光层
+        if (window.Skeleton && window.Skeleton.supported) {
+            window.Skeleton.shine(grid);
+            for (let i = 0; i < 6; i++) {
+                grid.appendChild(window.Skeleton.block("skel-block-photo"));
+            }
+        }
+
         // 扫描完成后一次性填充照片，避免逐张插入造成布局抖动
         window.albumPhotos.scanPhotos(item.id).then(function (photos) {
+            // 先移除骨架占位，再显示真实照片 / 空提示
+            if (window.Skeleton) window.Skeleton.clear(grid);
+
             if (!photos.length) {
                 tip.textContent = "这个相册还没有照片。";
                 tip.hidden = false;

@@ -1,0 +1,124 @@
+/**
+ * 扫光骨架屏（Skeleton shimmer）
+ * 用于卡片列表等异步加载场景：先按真实内容的布局与大小摆出灰色占位块，
+ * 再在整个骨架上盖一层半透明光带，从左往右匀速扫过、无限重复。
+ *
+ * 性能：扫光只动 transform，配合 will-change: transform 交给显卡合成，不触发重排/重绘。
+ * 无障碍：系统开启「减少动态」时关闭扫光动画，仅保留静态占位块；
+ *         脚本侧（skeleton.js）在减少动态时直接跳过骨架、显示最终内容。
+ * 渐进增强：.skeleton / .skel-block 仅由脚本施加，脚本未执行或出错时内容保持可见。
+ */
+
+/* ========== 骨架容器：相对定位承载扫光层，裁剪溢出 ========== */
+.skeleton {
+    position: relative;
+    overflow: hidden;
+}
+
+/* 整个骨架上盖的一层半透明光带：从左往右匀速扫过，只动位移交给显卡 */
+.skeleton::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    /* 光带：中间亮、两侧透明 */
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 50%,
+        transparent 100%
+    );
+
+    /* 初始移到容器左侧之外，动画把它从 -100% 平移到 +100%，形成一次完整扫过 */
+    transform: translateX(-100%);
+    animation: skeleton-shine 1500ms linear infinite;
+    will-change: transform;
+
+    /* 盖在灰色占位块之上（时间线卡片的 z-index 为 1，需更高以压在其上扫过） */
+    z-index: 2;
+
+    /* 光带不拦截鼠标事件 */
+    pointer-events: none;
+}
+
+@keyframes skeleton-shine {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+/* ========== 灰色占位块 ========== */
+.skel-block {
+    background-color: var(--color-surface-lift);
+    border-radius: var(--radius-sm);
+}
+
+/* 照片网格占位块：与 .album-photo-image 的 4:3 比例一致，网格列宽决定宽度 */
+.skel-block-photo {
+    aspect-ratio: 4 / 3;
+}
+
+/* ========== 归档时间线骨架 ========== */
+/* 记录节点：复用 .timeline-item 的定位与左右交替，卡片本体替换为无交互的骨架卡片 */
+.skel-item {
+    /* 占位记录之间的间距，与真实时间线的呼吸感一致 */
+    margin-top: var(--space-32);
+}
+
+.skel-item:first-child {
+    margin-top: 0;
+}
+
+/* 骨架卡片：与 .timeline-card 同尺寸、同外观（去掉交互与阴影过渡） */
+.timeline-item.left .skel-timeline-card {
+    margin-right: auto;
+}
+
+.timeline-item.right .skel-timeline-card {
+    margin-left: auto;
+}
+
+.skel-timeline-card {
+    width: calc(50% - 40px);
+    padding: 24px 30px;
+
+    border: var(--hairline) solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+/* 卡片头内的占位行：分别对应日期 / 标题 / 简述 */
+.skel-block-date {
+    width: 88px;
+    height: calc(var(--text-window) * 1.6);
+}
+
+.skel-block-title {
+    width: 72%;
+    height: calc(var(--text-body) * 1.6);
+}
+
+.skel-block-desc {
+    width: 100%;
+    height: calc(var(--text-row) * 1.9);
+}
+
+/* ========== 响应式：与真实时间线一致，窄屏卡片靠右 ========== */
+@media screen and (max-width: 768px) {
+    .timeline-item.left .skel-timeline-card,
+    .timeline-item.right .skel-timeline-card {
+        margin-left: 40px;
+        margin-right: 0;
+        width: calc(100% - 40px);
+    }
+}
+
+/* ========== 减少动态：关闭扫光，保留静态骨架 ========== */
+@media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+        animation: none;
+    }
+}
