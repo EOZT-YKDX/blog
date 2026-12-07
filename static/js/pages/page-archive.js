@@ -9,11 +9,11 @@
  *             + .card-body（正文区域，默认隐藏）
  *
  * 交互：点击 .timeline-card 原地展开/收起（手风琴，无弹窗）。
- *       展开时按需异步加载正文：
+ *       展开时按需异步加载正文（带缓存，避免重复请求）：
  *         - url 为 "#" 或空  -> 显示「目前站长还没留下完整文章，敬请期待」
- *         - url 为真实链接   -> fetch 拉取目标资源：
- *              · HTML 页面用 DOMParser 提取 <article>/<main> 渲染
- *              · 纯文本等非 HTML 内容按纯文本安全渲染（保留换行）
+ *         - url 指向 GitHub Raw 的 .md/.txt 文件：
+ *              · .md 用轻量正则解析为基础 HTML（标题/加粗/换行）
+ *              · .txt 等纯文本按行安全渲染（换行转 <br>）
  *         - 请求失败        -> 显示「文章加载失败，请稍后再试」
  */
 
@@ -45,70 +45,115 @@
         return !!url && url.trim() !== "#";
     }
 
-    // 请求目标资源；状态码非 2xx 时抛错，交由调用方走「加载失败」分支。
-    // 同时返回正文文本与「是否为 HTML」标记，
-    // 用于区分「HTML 页面（需提取 <article>/<main>）」与「纯文本（直接渲染）」。
-    function fetchHtml(url) {
-        return fetch(url).then(function (res) {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            const type = (res.headers.get("content-type") || "").toLowerCase();
-            return res.text().then(function (text) {
-                return { text: text, isHtml: type.indexOf("text/html") !== -1 };
+    // 判断 url 是否指向 Markdown 文件（.md / .markdown）
+    function isMarkdownUrl(url) {
+        return /\.(md|markdown)([?#].*)?$/i.test(url);
+    }
+
+    // 转义 HTML 特殊字符，防止文章内容注入标签
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // 请求目标资源：用 arrayBuffer + TextDecoder 解码，确保 UTF-8 不乱码。
+    // 状态码非 2xx 时抛错，交由调用方走「加载失败」分支。
+    function fetchText(url) {
+        return fetch(url)
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.arrayBuffer();
+            })
+            .then(function (buf) {
+                return new TextDecoder("utf-8").decode(buf);
             });
-        });
     }
 
-    // 解析 HTML，提取 <article> 或 <main> 的 innerHTML，
-    // 避免把全站的导航栏、页脚一并引入卡片。
-    // 优先取 <article>（语义上更贴近「文章正文」），没有则退而求其次用 <main>。
-    function extractArticle(html) {
-        const doc = new DOMParser().parseFromString(html, "text/html");
-        const article = doc.querySelector("article");
-        const main = doc.querySelector("main");
-        const root = article || main;
-        return root ? root.innerHTML.trim() : "";
+    // 行内 Markdown 语法：**加粗**、*斜体*、`行内代码`（先转义，避免注入）
+    function inlineMarkdown(text) {
+        return escapeHtml(text)
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+            .replace(/`([^`]+)`/g, "<code>$1</code>");
     }
 
-    // 纯文本等非 HTML 内容：用 textContent 渲染（天然转义，避免注入标签），
-    // 配合 .plain-text 的 white-space 保留换行
-    function renderPlainText(body, text) {
-        body.innerHTML = "";
-        body.appendChild(create("p", "plain-text", text));
+    // 将基础 Markdown 转换为 HTML（轻量正则实现，未引入 marked.js）。
+    // 支持：#~###### 标题、空行分段、行内加粗/斜体/代码。
+    function markdownToHtml(md) {
+        const lines = String(md).replace(/\r\n?/g, "\n").split("\n");
+        const out = [];
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+
+            // 空行：跳过，段与段之间由块级元素的间距自然分隔
+            if (line.trim() === "") continue;
+
+            // 标题：# ~ ######
+            const heading = line.match(/^(#{1,6})\s+(.+)$/);
+            if (heading) {
+                const level = heading[1].length;
+                out.push("<h" + level + ">" + inlineMarkdown(heading[2]) + "</h" + level + ">");
+                continue;
+            }
+
+            // 普通段落
+            out.push("<p>" + inlineMarkdown(line) + "</p>");
+        }
+
+        return out.join("");
     }
 
-    // 展开卡片时按需加载正文
+    // 纯文本内容：转义后把换行替换为 <br>，按行安全渲染
+    function textToHtml(text) {
+        return "<p class=\"plain-text\">"
+            + escapeHtml(text).replace(/\r\n?/g, "\n").replace(/\n/g, "<br>")
+            + "</p>";
+    }
+
+    // 根据 url 类型分派渲染：.md -> Markdown 解析；其余按纯文本处理
+    function renderArticle(url, text) {
+        return isMarkdownUrl(url) ? markdownToHtml(text) : textToHtml(text);
+    }
+
+    // 展开卡片时按需加载正文（带缓存：已加载过不再重复请求）
     function loadBody(card) {
         const body = card.querySelector(".card-body");
         if (!body) return;
 
+        // 缓存命中：内容已在上一次加载进 DOM，直接复用，不再发请求。
+        // 加载中：防止快速连续点击触发重复请求（防抖）。
+        if (card.dataset.loaded === "1" || card.dataset.loading === "1") return;
+
         const url = card.dataset.url || "";
 
-        // 1. 先清空正文区域，显示「加载中...」
-        body.innerHTML = TIP_LOADING;
-
-        // 2. 无真实链接：直接替换为占位提示，无需请求
+        // 无真实链接：直接替换为占位提示，无需请求
         if (!isRealUrl(url)) {
             body.innerHTML = TIP_EMPTY;
+            card.dataset.loaded = "1";
             return;
         }
 
-        // 3. 有真实链接：异步请求 -> 解析 -> 渲染
-        fetchHtml(url)
-            .then(function (result) {
-                if (result.isHtml) {
-                    // HTML 页面：提取 <article>/<main> 正文，避免引入导航/页脚
-                    const content = extractArticle(result.text);
-                    // 提取结果为空（例如页面还没有 <article>/<main>）时，
-                    // 兜底显示占位提示，避免出现一个空白的正文区。
-                    body.innerHTML = content || TIP_EMPTY;
-                } else {
-                    // 纯文本等非 HTML 内容：直接按纯文本渲染
-                    renderPlainText(body, result.text);
-                }
+        // 有真实链接：先显示「加载中」，再异步请求 -> 解析 -> 渲染
+        body.innerHTML = TIP_LOADING;
+        card.dataset.loading = "1";
+
+        fetchText(url)
+            .then(function (text) {
+                body.innerHTML = renderArticle(url, text);
+                card.dataset.loaded = "1";
             })
             .catch(function () {
-                // 网络错误 / 404 / 跨域等，统一提示加载失败
+                // 网络错误 / 404 / 跨域等，统一提示加载失败；
+                // 不标记为已加载，下次展开时可重试
                 body.innerHTML = TIP_ERROR;
+            })
+            .finally(function () {
+                delete card.dataset.loading;
             });
     }
 
