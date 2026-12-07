@@ -1,19 +1,28 @@
 /**
  * 归档页渲染
  * 页面加载时通过 fetch 请求 data/archive.json 动态获取归档列表，
- * 按年份分组、左右交替渲染中心对称时间线。
+ * 按年份分组、拆成左右两列独立瀑布流，中央垂直轴线对称排布。
  *
  * 结构：
- *   年份节点 .timeline-year-item > .timeline-year-node
- *   记录节点 .timeline-item.left/right > .timeline-card + span.timeline-dot
- *   卡片内部 .card-header（日期/标题/简述，默认可见）
- *             + .card-body（正文区域，默认隐藏）
+ *   时间线容器 #archive-timeline（grid 两列，::before 为中央轴线）
+ *     左列 #col-left.timeline-col.left
+ *     右列 #col-right.timeline-col.right
+ *   每列内部：
+ *     年份节点 .timeline-year-item > .timeline-year-node
+ *     记录节点 .timeline-item > .timeline-card + span.timeline-dot
+ *   卡片内部：
+ *     .card-header（日期/标题/简述，始终可见）
+ *     .card-body（grid 折叠容器）> .card-body-inner（overflow 裁剪）
+ *       > .card-body-content（正文内容，默认收起）
  *
  * 数据流程：
  *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
  *             -> 请求失败或列表为空显示「暂时还没有任何归档记录」
- *   2. 展开：点击卡片展开 .card-body，正文（body 字段的内嵌 Markdown）已在
- *             渲染时用轻量正则解析为基础 HTML，无需再发请求
+ *   2. 分配：按日期降序后，交替放入右列（最新）与左列，两列独立计算间距，
+ *            某一侧卡片展开只会推动同列下方卡片，另一列完全不受影响
+ *   3. 展开：点击卡片通过 grid-template-rows 过渡平滑展开 .card-body；
+ *            正文优先用内嵌 body 字段，其次按需请求 url（GitHub Markdown），
+ *            两者都为空时显示「敬请期待」占位提示
  */
 
 (function () {
@@ -39,8 +48,11 @@
     const LIST_LOADING = "正在加载归档数据...";
     const LIST_EMPTY   = "暂时还没有任何归档记录";
 
-    // 卡片正文为空时的提示文案
+    // 卡片正文为空时的占位提示
     const TIP_EMPTY = '<p class="empty-tip">目前站长还没留下完整文章，敬请期待</p>';
+    // 按需请求 url 时的过渡提示
+    const TIP_LOADING = '<p class="loading-tip">正在加载文章...</p>';
+    const TIP_ERROR   = '<p class="error-tip">文章加载失败，请稍后再试</p>';
 
     // ========== 正文解析 ==========
 
@@ -102,22 +114,42 @@
         return out.join("<br>");
     }
 
-    // 展开 / 收起卡片正文
-    function toggleCard(card) {
-        // classList.toggle 返回「类名是否仍存在」：true => 刚展开，false => 刚收起
-        const expanded = card.classList.toggle("expanded");
-        card.setAttribute("aria-expanded", String(expanded));
-    }
-
     // 解析 YYYY/MM/DD 为时间戳；用 UTC 避免夏令时导致一天出现 23/25 小时偏差
     function toTimestamp(dateStr) {
         const parts = dateStr.split("/").map(Number);
         return Date.UTC(parts[0], parts[1] - 1, parts[2]);
     }
 
+    // ========== 卡片展开 / 收起 ==========
+
+    // 切换展开态，并在首次展开时按需请求正文
+    function toggleCard(card) {
+        // classList.toggle 返回「类名是否仍存在」：true => 刚展开，false => 刚收起
+        const expanded = card.classList.toggle("expanded");
+        card.setAttribute("aria-expanded", String(expanded));
+
+        const state = card._archiveState;
+        // 仅在「尚未加载过、且未在加载中」时发起请求，避免重复加载
+        if (expanded && !state.loaded && !state.loading) {
+            state.loading = true;
+
+            fetchText(state.url)
+                .then(function (md) {
+                    state.loaded = true;
+                    state.loading = false;
+                    card._bodyContent.innerHTML = markdownToHtml(md);
+                })
+                .catch(function () {
+                    state.loaded = true;
+                    state.loading = false;
+                    card._bodyContent.innerHTML = TIP_ERROR;
+                });
+        }
+    }
+
     // ========== DOM 构建 ==========
 
-    // 年份节点
+    // 年份节点（列内分割标签）
     function createYearNode(year) {
         const yearItem = create("div", "timeline-year-item");
         yearItem.appendChild(create("span", "timeline-year-node", year));
@@ -125,8 +157,8 @@
     }
 
     // 单条记录节点（卡片 + 中间圆点）
-    function createRecord(record, marginTop, side) {
-        const item = create("div", "timeline-item " + side);
+    function createRecord(record, marginTop) {
+        const item = create("div", "timeline-item");
         item.style.marginTop = marginTop + "px";
 
         // 卡片主体：可点击展开/收起，不再是 <a> 链接
@@ -142,21 +174,82 @@
         header.appendChild(create("p", "timeline-desc", record.desc || ""));
         card.appendChild(header);
 
-        // 正文区域：默认隐藏（由 CSS 控制），渲染时直接填充内嵌的 Markdown 正文
+        // 正文：grid 折叠容器（0fr/1fr 过渡）+ overflow 裁剪层 + 内容层
         const body = create("div", "card-body");
-        const bodyText = String(record.body || "").trim();
-        body.innerHTML = bodyText ? markdownToHtml(bodyText) : TIP_EMPTY;
+        const inner = create("div", "card-body-inner");
+        const content = create("div", "card-body-content");
+        inner.appendChild(content);
+        body.appendChild(inner);
         card.appendChild(body);
 
-        // 中间圆点（绝对定位，不参与 flex 布局）
+        // 中间圆点（绝对定位，不参与列内 flex 布局）
         item.appendChild(card);
         item.appendChild(create("span", "timeline-dot"));
+
+        // 正文来源优先级：内嵌 body > 按需 url > 占位提示
+        const state = {
+            loaded: false,
+            loading: false,
+            url: record.url && record.url !== "#" ? record.url : "",
+            inline: String(record.body || "").trim()
+        };
+
+        if (state.inline) {
+            // 内嵌 Markdown 已在数据里，直接解析，无需再发请求
+            state.loaded = true;
+            content.innerHTML = markdownToHtml(state.inline);
+        } else if (state.url) {
+            // 有真实 url：折叠时先挂加载占位，首次展开时才去请求
+            content.innerHTML = TIP_LOADING;
+        } else {
+            // 无正文也无 url：显示敬请期待
+            state.loaded = true;
+            content.innerHTML = TIP_EMPTY;
+        }
+
+        card._archiveState = state;
+        card._bodyContent = content;
+
         return item;
     }
 
     // ========== 渲染 ==========
 
-    // 渲染时间线列表（复用之前的算法：年份节点 / 左右交替 / 动态间距）
+    // 向单个列容器渲染记录：独立维护年份与上一记录时间戳，动态计算间距
+    function renderColumn(col, items) {
+        let currentYear = null; // 该列当前遍历到的年份
+        let prevTime = null;    // 该列上一条记录的日期时间戳（用于算天数差）
+
+        items.forEach(function (record) {
+            const time = toTimestamp(record.date);
+            const year = record.date.slice(0, 4); // 取 YYYY
+
+            // 年份变化：插入年份标签，重置前置时间戳
+            if (year !== currentYear) {
+                col.appendChild(createYearNode(year));
+                currentYear = year;
+                prevTime = null;
+            }
+
+            // 计算该列内部的 margin-top（只参考同列上一条记录）
+            let marginTop;
+            if (prevTime === null) {
+                // 每年第一条：紧贴年份标签，间距小于常规卡片间距
+                marginTop = MARGIN_FIRST;
+            } else {
+                // 间距随天数差线性增长：基础 26px + 每天 1px，附加量封顶 80px
+                const dayDiff = Math.max(0, Math.round((prevTime - time) / DAY_MS));
+                const extra = Math.min(dayDiff * MARGIN_PER_DAY, MARGIN_EXTRA_MAX);
+                marginTop = MARGIN_BASE + extra;
+            }
+
+            col.appendChild(createRecord(record, marginTop));
+
+            prevTime = time;
+        });
+    }
+
+    // 渲染时间线列表：拆成左右两列独立瀑布流
     function renderTimeline(items) {
         if (!App.pageBody) return;
 
@@ -165,6 +258,15 @@
         const body = create("div", "block-body");
         const timeline = create("div", "timeline");
         timeline.id = "archive-timeline";
+
+        // 两列独立容器，中轴线由 CSS ::before 固定在两列正中间
+        const colLeft = create("div", "timeline-col left");
+        colLeft.id = "col-left";
+        const colRight = create("div", "timeline-col right");
+        colRight.id = "col-right";
+
+        timeline.appendChild(colLeft);
+        timeline.appendChild(colRight);
         body.appendChild(timeline);
         block.appendChild(body);
 
@@ -194,39 +296,16 @@
             return toTimestamp(b.date) - toTimestamp(a.date);
         });
 
-        let currentYear = null; // 当前遍历到的年份
-        let prevTime = null;    // 上一条记录的日期时间戳（用于算天数差）
-        let isRight = true;     // 左右交替索引：true -> .right，false -> .left
-
-        sorted.forEach(function (record) {
-            const time = toTimestamp(record.date);
-            const year = record.date.slice(0, 4); // 取 YYYY
-
-            // 年份变化：插入年份节点，重置左右交替与前置时间戳
-            if (year !== currentYear) {
-                timeline.appendChild(createYearNode(year));
-                currentYear = year;
-                isRight = true;   // 每年第一条固定为 .right
-                prevTime = null;  // 重置前置时间戳，第一条不参与天数差计算
-            }
-
-            // 计算 margin-top
-            let marginTop;
-            if (prevTime === null) {
-                // 每年第一条：紧贴年份标签，间距小于常规卡片间距
-                marginTop = MARGIN_FIRST;
-            } else {
-                // 间距随天数差线性增长：基础 26px + 每天 1px，附加量封顶 80px
-                const dayDiff = Math.max(0, Math.round((prevTime - time) / DAY_MS));
-                const extra = Math.min(dayDiff * MARGIN_PER_DAY, MARGIN_EXTRA_MAX);
-                marginTop = MARGIN_BASE + extra;
-            }
-
-            timeline.appendChild(createRecord(record, marginTop, isRight ? "right" : "left"));
-
-            prevTime = time;
-            isRight = !isRight;
+        // 交替分配：偶数索引（最新一条）进右列，奇数索引进左列
+        const leftItems = [];
+        const rightItems = [];
+        sorted.forEach(function (record, index) {
+            if (index % 2 === 0) rightItems.push(record);
+            else leftItems.push(record);
         });
+
+        renderColumn(colLeft, leftItems);
+        renderColumn(colRight, rightItems);
     }
 
     // 空状态 / 加载失败：正文位置给出统一提示
