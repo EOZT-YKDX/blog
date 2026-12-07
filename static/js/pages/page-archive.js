@@ -1,26 +1,27 @@
 /**
  * 归档页渲染
  * 页面加载时通过 fetch 请求 data/archive.json 动态获取归档列表，
- * 按年份分组、在单列中轴线时间线上左右交替渲染。
+ * 按年份分组，在双列（Masonry）布局中左右物理隔离地渲染卡片。
  *
  * 结构：
- *   时间线容器 #archive-timeline（flex 单列，::before 为中央轴线）
- *     年份节点 .timeline-year-wrap > .timeline-year
- *     记录节点 .timeline-item.left/right
- *       > .timeline-card
- *           .card-header（日期/标题/简述，始终可见）
- *           .card-body-wrapper（grid 折叠容器）> .card-body-content（正文内容）
- *       > .timeline-connector（连接卡片与中轴的横向虚线）
- *       > .timeline-dot（中轴圆点）
+ *   时间线容器 #archive-timeline（flex 单列，纵向排列各年份分组）
+ *     年份分组 .timeline-section
+ *       > .timeline-year-wrap > .timeline-year（横跨中间的年份节点）
+ *       > .timeline-columns（双列容器）
+ *           .timeline-col.left-col（该年左侧卡片列）
+ *           .timeline-col.right-col（该年右侧卡片列）
+ *             卡片 .timeline-card
+ *               .card-header（日期/标题/简述，始终可见）
+ *               .card-body-wrapper（grid 折叠容器）> .card-body-content（正文内容）
  *
  * 数据流程：
  *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
  *             -> 请求失败或列表为空显示「暂时还没有任何归档记录」
- *   2. 分配：按日期降序后，每年第一条固定为右侧，随后左右交替，
- *            根据相邻记录的日期差动态计算 margin-top
+ *   2. 分组：按日期降序后按年份分组（Map 保序，年份由新到旧）；
+ *             每个年份内再左右交替分配（第一条固定右侧），两列互相独立
  *   3. 展开：点击卡片通过 grid-template-rows 过渡平滑展开 .card-body-content；
- *            正文优先用内嵌 body 字段，其次按需请求 url（GitHub Markdown），
- *            两者都为空时显示「敬请期待」占位提示
+ *             正文优先用内嵌 body 字段，其次按需请求 url（GitHub Markdown），
+ *             两者都为空时显示「敬请期待」占位提示
  */
 
 (function () {
@@ -32,13 +33,6 @@
     const create = App.create;
 
     // ========== 常量 ==========
-    const DAY_MS = 24 * 60 * 60 * 1000;
-
-    const MARGIN_BASE = 26;       // 卡片基础 margin-top（同日/近 1 天）
-    const MARGIN_EXTRA_MAX = 80;  // 天数差带来的最大附加量
-    const MARGIN_PER_DAY = 1;     // 每差一天增加的像素
-    const MARGIN_FIRST = 18;      // 每年第一条的固定 margin-top
-
     // 归档数据地址（相对站点根，与其它页面 data/*.json 保持一致）
     const DATA_URL = "./data/archive.json";
 
@@ -154,12 +148,8 @@
         return wrap;
     }
 
-    // 单条记录节点（卡片 + 横向虚线 + 中间圆点）
-    function createRecord(record, marginTop, side) {
-        const item = create("div", "timeline-item " + side);
-        item.style.marginTop = marginTop + "px";
-
-        // 卡片主体：可点击展开/收起，不再是 <a> 链接
+    // 单条记录卡片：卡片本身可点击展开/收起，不再是 <a> 链接
+    function createRecord(record) {
         const card = create("div", "timeline-card");
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
@@ -177,11 +167,6 @@
         const content = create("div", "card-body-content");
         body.appendChild(content);
         card.appendChild(body);
-
-        // 横向虚线（连接卡片与中轴）+ 中轴圆点
-        item.appendChild(card);
-        item.appendChild(create("div", "timeline-connector"));
-        item.appendChild(create("div", "timeline-dot"));
 
         // 正文来源优先级：内嵌 body > 按需 url > 占位提示
         const state = {
@@ -207,12 +192,39 @@
         card._archiveState = state;
         card._bodyContent = content;
 
-        return item;
+        return card;
+    }
+
+    // 年份分组节点：年份节点（横跨中间）+ 左右两列（物理隔离）
+    function createYearSection(year, leftRecords, rightRecords) {
+        const section = create("div", "timeline-section");
+
+        // 年份节点，横跨中间
+        section.appendChild(createYearNode(year));
+
+        // 左右两列容器
+        const columns = create("div", "timeline-columns");
+
+        const leftCol = create("div", "timeline-col left-col");
+        leftRecords.forEach(function (record) {
+            leftCol.appendChild(createRecord(record));
+        });
+
+        const rightCol = create("div", "timeline-col right-col");
+        rightRecords.forEach(function (record) {
+            rightCol.appendChild(createRecord(record));
+        });
+
+        columns.appendChild(leftCol);
+        columns.appendChild(rightCol);
+        section.appendChild(columns);
+
+        return section;
     }
 
     // ========== 渲染 ==========
 
-    // 渲染时间线列表：单列中轴线，按年份分组、左右交替、动态间距
+    // 渲染归档列表：按年份分组，每组内左右两列独立排列
     function renderTimeline(items) {
         if (!App.pageBody) return;
 
@@ -250,38 +262,29 @@
             return toTimestamp(b.date) - toTimestamp(a.date);
         });
 
-        let currentYear = null; // 当前遍历到的年份
-        let prevTime = null;    // 上一条记录的日期时间戳（用于算天数差）
-        let isRight = true;     // 左右交替索引：true -> .right，false -> .left
-
+        // 按年份分组：Map 保序（年份由新到旧），组内保持降序
+        const groups = new Map();
         sorted.forEach(function (record) {
-            const time = toTimestamp(record.date);
             const year = record.date.slice(0, 4); // 取 YYYY
+            if (!groups.has(year)) groups.set(year, []);
+            groups.get(year).push(record);
+        });
 
-            // 年份变化：插入年份节点，重置左右交替与前置时间戳
-            if (year !== currentYear) {
-                timeline.appendChild(createYearNode(year));
-                currentYear = year;
-                isRight = true;   // 每年第一条固定为 .right
-                prevTime = null;  // 重置前置时间戳，第一条不参与天数差计算
-            }
+        // 遍历年份组，每年生成一个 .timeline-section
+        groups.forEach(function (records, year) {
+            const leftRecords = [];
+            const rightRecords = [];
 
-            // 计算 margin-top
-            let marginTop;
-            if (prevTime === null) {
-                // 每年第一条：紧贴年份标签，间距小于常规卡片间距
-                marginTop = MARGIN_FIRST;
-            } else {
-                // 间距随天数差线性增长：基础 26px + 每天 1px，附加量封顶 80px
-                const dayDiff = Math.max(0, Math.round((prevTime - time) / DAY_MS));
-                const extra = Math.min(dayDiff * MARGIN_PER_DAY, MARGIN_EXTRA_MAX);
-                marginTop = MARGIN_BASE + extra;
-            }
+            records.forEach(function (record, index) {
+                // 每年第一条固定右侧，随后左右交替，保证两列物理隔离
+                if (index % 2 === 0) {
+                    rightRecords.push(record);
+                } else {
+                    leftRecords.push(record);
+                }
+            });
 
-            timeline.appendChild(createRecord(record, marginTop, isRight ? "right" : "left"));
-
-            prevTime = time;
-            isRight = !isRight;
+            timeline.appendChild(createYearSection(year, leftRecords, rightRecords));
         });
     }
 

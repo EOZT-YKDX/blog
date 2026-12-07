@@ -1,48 +1,32 @@
-/* ========== 归档页：单列中轴线时间线 ========== */
+/* ========== 归档页：按年份分组的双列 Masonry ========== */
 
-/* 时间线容器：单列纵向排列，中央垂直轴线由 ::before 提供 */
+/* 时间线容器：纵向排列各年份分组 */
 #archive-timeline {
-    position: relative;
-
     display: flex;
     flex-direction: column;
-
-    gap: var(--space-16);
+    gap: var(--space-40);
 }
 
-/* 中央垂直轴线：贯穿全局，宽度加粗到 2px 形成清晰主轴 */
-#archive-timeline::before {
-    content: "";
-
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-
-    width: 2px;
-    transform: translateX(-50%);
-
-    background-color: var(--color-hairline);
+/* ---------- 年份分组 ---------- */
+.timeline-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
 }
 
-/* ---------- 年份节点 ---------- */
+/* 年份节点：横跨中间 */
 .timeline-year-wrap {
     display: flex;
     justify-content: center;
 }
 
 .timeline-year {
-    /* 叠在轴线上方，用不透明底色截断轴线 */
-    position: relative;
-    z-index: 1;
-
+    /* 药丸形状 */
     padding: var(--space-6) var(--space-16);
 
-    /* 药丸形状 */
     border: var(--hairline) solid var(--color-hairline);
     border-radius: var(--radius-pill);
 
-    /* 不透明背景：遮挡中央轴线 */
     background-color: var(--color-canvas);
 
     font-family: var(--font-mono);
@@ -55,28 +39,26 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* ---------- 记录节点 ---------- */
-.timeline-item {
-    position: relative;
+/* ---------- 左右两列（物理隔离的 Masonry） ---------- */
+/* 用 grid 双列 + align-items:start，两列顶部对齐、高度互相独立，
+   展开某一列中的卡片只影响本列高度，不会挤压另一列 */
+.timeline-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: var(--space-32);
+}
 
+.timeline-col {
     display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
 }
 
-/* 卡片在轴线左侧 */
-.timeline-item.left {
-    flex-direction: row;
-}
-
-/* 卡片在轴线右侧 */
-.timeline-item.right {
-    flex-direction: row-reverse;
-}
-
+/* ---------- 卡片 ---------- */
 .timeline-card {
     display: flex;
     flex-direction: column;
-
-    width: calc(50% - 40px);
 
     padding: 24px 30px;
 
@@ -91,11 +73,10 @@
     /* 不再是 <a>，用指针提示可点击 */
     cursor: pointer;
 
-    /* 平滑过渡背景、边框、缩放与阴影 */
+    /* 平滑过渡背景、边框与阴影 */
     transition:
         background-color var(--duration-drawer) var(--ease),
         border-color var(--duration-drawer) var(--ease),
-        transform var(--duration-drawer) var(--ease),
         box-shadow var(--duration-drawer) var(--ease);
 }
 
@@ -105,12 +86,11 @@
     border-color: var(--color-hairline-strong);
 }
 
-/* 展开态：提亮背景 + 明显边框 + 阴影 + 微放大，从时间轴上凸出 */
+/* 展开态：提亮背景 + 明显边框 + 阴影，从布局中凸出 */
 .timeline-card.expanded {
     background-color: var(--color-surface-lift);
     border-color: var(--color-hairline-strong);
 
-    transform: scale(1.02);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
@@ -212,50 +192,6 @@
     color: var(--color-status);
 }
 
-/* ---------- 连接卡片与中轴的横向虚线 ---------- */
-/* 长度 = 卡片宽度扣除量（calc(50% - 40px) 中的 40px），正好从圆点连到卡片边缘 */
-.timeline-connector {
-    position: absolute;
-    top: var(--space-24);
-
-    width: 40px;
-
-    border-top: var(--hairline) dashed var(--color-hairline);
-
-    transform: translateY(-50%);
-}
-
-/* 左侧卡片：虚线从卡片右缘延伸到中轴 */
-.timeline-item.left .timeline-connector {
-    right: 50%;
-}
-
-/* 右侧卡片：虚线从中轴延伸到卡片左缘 */
-.timeline-item.right .timeline-connector {
-    left: 50%;
-}
-
-/* ---------- 中间圆点 ---------- */
-.timeline-dot {
-    position: absolute;
-    top: var(--space-24);
-    left: 50%;
-
-    width: 12px;
-    height: 12px;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-signal);
-
-    transform: translate(-50%, -50%);
-    transition: transform var(--duration) var(--ease);
-
-    z-index: 1;
-}
-
-.timeline-dot:hover {
-    transform: translate(-50%, -50%) scale(1.4);
-}
-
 /* ---------- 空状态 ---------- */
 .archive-empty {
     padding: var(--space-32) 0;
@@ -267,49 +203,9 @@
 
 /* ---------- 响应式：移动端 ---------- */
 @media screen and (max-width: 768px) {
-    /* 轴线靠左 */
-    #archive-timeline::before {
-        left: var(--space-16);
-        transform: none;
-    }
-
-    /* 年份节点跟随轴线靠左 */
-    .timeline-year-wrap {
-        justify-content: flex-start;
-    }
-
-    .timeline-year {
-        margin-left: var(--space-16);
-        transform: translateX(-50%);
-    }
-
-    /* 所有卡片统一靠右单列 */
-    .timeline-item,
-    .timeline-item.left,
-    .timeline-item.right {
-        flex-direction: row;
-        justify-content: flex-end;
-    }
-
-    .timeline-card {
-        width: calc(100% - 48px);
-    }
-
-    /* 移动端不放大：避免近全宽卡片缩放导致横向溢出 */
-    .timeline-card.expanded {
-        transform: none;
-    }
-
-    /* 虚线：从靠左轴线延伸到卡片左缘 */
-    .timeline-item.left .timeline-connector,
-    .timeline-item.right .timeline-connector {
-        right: auto;
-        left: var(--space-16);
-        width: calc(48px - var(--space-16));
-    }
-
-    /* 圆点靠左 */
-    .timeline-dot {
-        left: var(--space-16);
+    /* 双列合并为单列，左右顺序自然上下排列 */
+    .timeline-columns {
+        grid-template-columns: 1fr;
+        gap: var(--space-24);
     }
 }
