@@ -7,7 +7,7 @@
     display: flex;
     flex-direction: column;
 
-    gap: var(--space-24);
+    gap: var(--space-16);
 }
 
 /* 中央垂直轴线 */
@@ -282,6 +282,17 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+}
+
+/* 无正文时的占位提示 */
+.empty-content-tip {
+    padding: 60px 0;
+
+    text-align: center;
+    font-style: italic;
+    color: var(--color-text-dim);
+
+    border-top: var(--hairline) dashed var(--color-hairline);
 }
 
 /* 显示态：遮罩淡入 + 卡片上浮放大 */

@@ -17,10 +17,10 @@
     // ========== 常量 ==========
     const DAY_MS = 24 * 60 * 60 * 1000;
 
-    const MARGIN_BASE = 40;       // 卡片基础 margin-top
-    const MARGIN_EXTRA_MAX = 150; // 天数差带来的最大附加量
-    const MARGIN_PER_DAY = 10;    // 每差一天增加的像素
-    const MARGIN_FIRST = 16;      // 每年第一条的固定 margin-top
+    const MARGIN_BASE = 26;       // 卡片基础 margin-top（同日/近 1 天）—— 40 → 26，收紧但仍留呼吸感
+    const MARGIN_EXTRA_MAX = 80;  // 天数差带来的最大附加量 —— 150 → 80，压住长间隔的松散感
+    const MARGIN_PER_DAY = 1;     // 每差一天增加的像素 —— 10 → 1，放缓增长斜率
+    const MARGIN_FIRST = 18;      // 每年第一条的固定 margin-top —— 16 → 18，微调保证年份节点清晰
 
     // ========== 阅读模态框 ==========
     const modal = document.getElementById("reading-modal");
@@ -31,12 +31,21 @@
     let modalBound = false; // 防止重复绑定关闭事件
 
     // 打开阅读层：注入内容 + 触发动画
-    function openReading(date, title, desc) {
+    function openReading(date, title, content) {
         if (!modal) return;
 
         if (modalDate) modalDate.textContent = date || "";
         if (modalTitle) modalTitle.textContent = title || "";
-        if (modalBody) modalBody.textContent = desc || "";
+
+        if (modalBody) {
+            if (!content || content.trim() === "") {
+                // 无正文：注入占位提示
+                modalBody.innerHTML = '<p class="empty-content-tip">目前站长还没有写出完整文章，敬请期待</p>';
+            } else {
+                // 有正文：注入完整内容（支持 HTML）
+                modalBody.innerHTML = content;
+            }
+        }
 
         // 移除 hidden、添加 active 触发 CSS 动画
         modal.classList.remove("hidden");
@@ -106,6 +115,7 @@
         card.dataset.date = record.date || "";
         card.dataset.title = record.title || "";
         card.dataset.desc = record.desc || "";
+        card.dataset.content = record.content || "";
 
         card.appendChild(create("span", "timeline-card-date", record.date || ""));
         card.appendChild(create("span", "timeline-card-title", record.title || ""));
@@ -146,7 +156,7 @@
 
             e.preventDefault(); // 阻止 <a> 默认跳转
 
-            openReading(card.dataset.date, card.dataset.title, card.dataset.desc);
+            openReading(card.dataset.date, card.dataset.title, card.dataset.content);
         });
 
         // 按日期降序（最新在前），不改动原数据
@@ -179,11 +189,11 @@
             // 计算 margin-top
             let marginTop;
             if (prevTime === null) {
-                // 新年第一条固定 16px
+                // 每年第一条：紧贴年份标签，间距小于常规卡片间距，突出「年份 → 首篇」的归属关系
                 marginTop = MARGIN_FIRST;
             } else {
-                // 天数差越小间距越小：基础 40px + 每天 10px，附加量封顶 150px
-                const dayDiff = Math.round((prevTime - time) / DAY_MS);
+                // 间距随天数差线性增长：基础 26px + 每天 1px，附加量封顶 80px
+                const dayDiff = Math.max(0, Math.round((prevTime - time) / DAY_MS));
                 const extra = Math.min(dayDiff * MARGIN_PER_DAY, MARGIN_EXTRA_MAX);
                 marginTop = MARGIN_BASE + extra;
             }
