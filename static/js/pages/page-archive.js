@@ -1,10 +1,20 @@
 /**
  * 归档页渲染
  * 数据来自 data/archive.json：按年份分组、左右交替的中心对称时间线
- * 结构：年份节点 .timeline-year-item > .timeline-year-node
- *       记录节点 .timeline-item.left/right > .timeline-card + span.timeline-dot
- *       卡片内部 .card-header（日期/标题/简述） + .card-body（正文，默认隐藏）
- * 交互：点击 .timeline-card 原地展开/收起正文
+ *
+ * 结构：
+ *   年份节点 .timeline-year-item > .timeline-year-node
+ *   记录节点 .timeline-item.left/right > .timeline-card + span.timeline-dot
+ *   卡片内部 .card-header（日期/标题/简述，默认可见）
+ *             + .card-body（正文区域，默认隐藏）
+ *
+ * 交互：点击 .timeline-card 原地展开/收起（手风琴，无弹窗）。
+ *       展开时按需异步加载正文：
+ *         - url 为 "#" 或空  -> 显示「目前站长还没留下完整文章，敬请期待」
+ *         - url 为真实链接   -> fetch 拉取目标资源：
+ *              · HTML 页面用 DOMParser 提取 <article>/<main> 渲染
+ *              · 纯文本等非 HTML 内容按纯文本安全渲染（保留换行）
+ *         - 请求失败        -> 显示「文章加载失败，请稍后再试」
  */
 
 (function () {
@@ -18,16 +28,100 @@
     // ========== 常量 ==========
     const DAY_MS = 24 * 60 * 60 * 1000;
 
-    const MARGIN_BASE = 26;       // 卡片基础 margin-top（同日/近 1 天）—— 40 → 26，收紧但仍留呼吸感
-    const MARGIN_EXTRA_MAX = 80;  // 天数差带来的最大附加量 —— 150 → 80，压住长间隔的松散感
-    const MARGIN_PER_DAY = 1;     // 每差一天增加的像素 —— 10 → 1，放缓增长斜率
-    const MARGIN_FIRST = 18;      // 每年第一条的固定 margin-top —— 16 → 18，微调保证年份节点清晰
+    const MARGIN_BASE = 26;       // 卡片基础 margin-top（同日/近 1 天）
+    const MARGIN_EXTRA_MAX = 80;  // 天数差带来的最大附加量
+    const MARGIN_PER_DAY = 1;     // 每差一天增加的像素
+    const MARGIN_FIRST = 18;      // 每年第一条的固定 margin-top
+
+    // 正文区域的三种提示文案（集中管理，便于后续统一调整）
+    const TIP_EMPTY   = '<p class="empty-tip">目前站长还没留下完整文章，敬请期待</p>';
+    const TIP_LOADING = '<p class="loading-tip">加载中...</p>';
+    const TIP_ERROR   = '<p class="error-tip">文章加载失败，请稍后再试</p>';
+
+    // ========== 正文加载 ==========
+
+    // 判断 url 是否为「真实链接」：非空、且不是占位符 "#"
+    function isRealUrl(url) {
+        return !!url && url.trim() !== "#";
+    }
+
+    // 请求目标资源；状态码非 2xx 时抛错，交由调用方走「加载失败」分支。
+    // 同时返回正文文本与「是否为 HTML」标记，
+    // 用于区分「HTML 页面（需提取 <article>/<main>）」与「纯文本（直接渲染）」。
+    function fetchHtml(url) {
+        return fetch(url).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const type = (res.headers.get("content-type") || "").toLowerCase();
+            return res.text().then(function (text) {
+                return { text: text, isHtml: type.indexOf("text/html") !== -1 };
+            });
+        });
+    }
+
+    // 解析 HTML，提取 <article> 或 <main> 的 innerHTML，
+    // 避免把全站的导航栏、页脚一并引入卡片。
+    // 优先取 <article>（语义上更贴近「文章正文」），没有则退而求其次用 <main>。
+    function extractArticle(html) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const article = doc.querySelector("article");
+        const main = doc.querySelector("main");
+        const root = article || main;
+        return root ? root.innerHTML.trim() : "";
+    }
+
+    // 纯文本等非 HTML 内容：用 textContent 渲染（天然转义，避免注入标签），
+    // 配合 .plain-text 的 white-space 保留换行
+    function renderPlainText(body, text) {
+        body.innerHTML = "";
+        body.appendChild(create("p", "plain-text", text));
+    }
+
+    // 展开卡片时按需加载正文
+    function loadBody(card) {
+        const body = card.querySelector(".card-body");
+        if (!body) return;
+
+        const url = card.dataset.url || "";
+
+        // 1. 先清空正文区域，显示「加载中...」
+        body.innerHTML = TIP_LOADING;
+
+        // 2. 无真实链接：直接替换为占位提示，无需请求
+        if (!isRealUrl(url)) {
+            body.innerHTML = TIP_EMPTY;
+            return;
+        }
+
+        // 3. 有真实链接：异步请求 -> 解析 -> 渲染
+        fetchHtml(url)
+            .then(function (result) {
+                if (result.isHtml) {
+                    // HTML 页面：提取 <article>/<main> 正文，避免引入导航/页脚
+                    const content = extractArticle(result.text);
+                    // 提取结果为空（例如页面还没有 <article>/<main>）时，
+                    // 兜底显示占位提示，避免出现一个空白的正文区。
+                    body.innerHTML = content || TIP_EMPTY;
+                } else {
+                    // 纯文本等非 HTML 内容：直接按纯文本渲染
+                    renderPlainText(body, result.text);
+                }
+            })
+            .catch(function () {
+                // 网络错误 / 404 / 跨域等，统一提示加载失败
+                body.innerHTML = TIP_ERROR;
+            });
+    }
 
     // 展开 / 收起卡片正文
     function toggleCard(card) {
-        // toggle 返回「类名是否仍存在」：移除 => 已展开
+        // classList.toggle 返回「类名是否仍存在」：true => 刚展开，false => 刚收起
         const expanded = card.classList.toggle("expanded");
         card.setAttribute("aria-expanded", String(expanded));
+
+        // 仅在展开时触发加载；收起时无需重新请求
+        if (expanded) {
+            loadBody(card);
+        }
     }
 
     // 解析 YYYY/MM/DD 为时间戳；用 UTC 避免夏令时导致一天出现 23/25 小时偏差
@@ -37,6 +131,7 @@
     }
 
     // ========== DOM 构建 ==========
+
     // 年份节点
     function createYearNode(year) {
         const yearItem = create("div", "timeline-year-item");
@@ -54,6 +149,8 @@
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
         card.setAttribute("aria-expanded", "false");
+        // 把正文地址挂在 data-url 上，展开时按需加载
+        card.dataset.url = record.url || "#";
 
         // 头部：日期 / 标题 / 简述，默认始终可见
         const header = create("div", "card-header");
@@ -62,11 +159,8 @@
         header.appendChild(create("p", "timeline-desc", record.desc || ""));
         card.appendChild(header);
 
-        // 正文：默认隐藏（由 CSS 控制），点击展开；无 content 时注入灰色占位提示
+        // 正文区域：默认隐藏（由 CSS 控制），展开时才按需填充内容
         const body = create("div", "card-body");
-        body.innerHTML = record.content
-            ? record.content
-            : '<p class="empty-tip">目前站长还没有写出完整文章，敬请期待</p>';
         card.appendChild(body);
 
         // 中间圆点（绝对定位，不参与 flex 布局）
@@ -96,7 +190,6 @@
         timeline.addEventListener("click", function (e) {
             const card = e.target.closest(".timeline-card");
             if (!card) return;
-
             toggleCard(card);
         });
 
@@ -141,7 +234,7 @@
             // 计算 margin-top
             let marginTop;
             if (prevTime === null) {
-                // 每年第一条：紧贴年份标签，间距小于常规卡片间距，突出「年份 → 首篇」的归属关系
+                // 每年第一条：紧贴年份标签，间距小于常规卡片间距
                 marginTop = MARGIN_FIRST;
             } else {
                 // 间距随天数差线性增长：基础 26px + 每天 1px，附加量封顶 80px

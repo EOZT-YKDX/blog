@@ -184,6 +184,27 @@
     color: var(--color-text-dim);
 }
 
+/* 加载中提示：非斜体，弱化显示，避免与正文混淆 */
+.loading-tip {
+    padding: var(--space-16) 0;
+
+    text-align: center;
+    color: var(--color-text-dim);
+}
+
+/* 加载失败提示：用状态色引起注意 */
+.error-tip {
+    padding: var(--space-16) 0;
+
+    text-align: center;
+    color: var(--color-status);
+}
+
+/* 纯文本正文：保留换行，避免多行文本挤成一团 */
+.plain-text {
+    white-space: pre-line;
+}
+
 /* ---------- 中间圆点 ---------- */
 .timeline-dot {
     position: absolute;
