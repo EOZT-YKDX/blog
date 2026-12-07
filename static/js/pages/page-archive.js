@@ -12,9 +12,8 @@
  * 数据流程：
  *   1. 初始化：fetch data/archive.json -> 数据返回前显示「正在加载归档数据...」
  *             -> 请求失败或列表为空显示「暂时还没有任何归档记录」
- *   2. 展开：点击卡片按需 fetch 该条的 url（GitHub Raw 的 Markdown/纯文本），
- *            用 arrayBuffer + TextDecoder 解码，再用轻量正则解析为基础 HTML
- *             -> 失败显示「文章加载失败，请稍后再试」
+ *   2. 展开：点击卡片展开 .card-body，正文（body 字段的内嵌 Markdown）已在
+ *             渲染时用轻量正则解析为基础 HTML，无需再发请求
  */
 
 (function () {
@@ -40,22 +39,10 @@
     const LIST_LOADING = "正在加载归档数据...";
     const LIST_EMPTY   = "暂时还没有任何归档记录";
 
-    // 卡片正文区域的三种提示文案（集中管理，便于后续统一调整）
-    const TIP_EMPTY   = '<p class="empty-tip">目前站长还没留下完整文章，敬请期待</p>';
-    const TIP_LOADING = '<p class="loading-tip">加载中...</p>';
-    const TIP_ERROR   = '<p class="error-tip">文章加载失败，请稍后再试</p>';
+    // 卡片正文为空时的提示文案
+    const TIP_EMPTY = '<p class="empty-tip">目前站长还没留下完整文章，敬请期待</p>';
 
-    // ========== 正文加载 ==========
-
-    // 判断 url 是否为「真实链接」：非空、且不是占位符 "#"
-    function isRealUrl(url) {
-        return !!url && url.trim() !== "#";
-    }
-
-    // 判断 url 是否指向 Markdown 文件（.md / .markdown）
-    function isMarkdownUrl(url) {
-        return /\.(md|markdown)([?#].*)?$/i.test(url);
-    }
+    // ========== 正文解析 ==========
 
     // 转义 HTML 特殊字符，防止文章内容注入标签
     function escapeHtml(str) {
@@ -115,65 +102,11 @@
         return out.join("<br>");
     }
 
-    // 纯文本内容：转义后把换行替换为 <br>，按行安全渲染
-    function textToHtml(text) {
-        return "<p class=\"plain-text\">"
-            + escapeHtml(text).replace(/\r\n?/g, "\n").replace(/\n/g, "<br>")
-            + "</p>";
-    }
-
-    // 根据 url 类型分派渲染：.md -> Markdown 解析；其余按纯文本处理
-    function renderArticle(url, text) {
-        return isMarkdownUrl(url) ? markdownToHtml(text) : textToHtml(text);
-    }
-
-    // 展开卡片时按需加载正文（带缓存：已加载过不再重复请求）
-    function loadBody(card) {
-        const body = card.querySelector(".card-body");
-        if (!body) return;
-
-        // 缓存命中：内容已在上一次加载进 DOM，直接复用，不再发请求。
-        // 加载中：防止快速连续点击触发重复请求（防抖）。
-        if (card.dataset.loaded === "1" || card.dataset.loading === "1") return;
-
-        const url = card.dataset.url || "";
-
-        // 无真实链接：直接替换为占位提示，无需请求
-        if (!isRealUrl(url)) {
-            body.innerHTML = TIP_EMPTY;
-            card.dataset.loaded = "1";
-            return;
-        }
-
-        // 有真实链接：先显示「加载中」，再异步请求 -> 解析 -> 渲染
-        body.innerHTML = TIP_LOADING;
-        card.dataset.loading = "1";
-
-        fetchText(url)
-            .then(function (text) {
-                body.innerHTML = renderArticle(url, text);
-                card.dataset.loaded = "1";
-            })
-            .catch(function () {
-                // 网络错误 / 404 / 跨域等，统一提示加载失败；
-                // 不标记为已加载，下次展开时可重试
-                body.innerHTML = TIP_ERROR;
-            })
-            .finally(function () {
-                delete card.dataset.loading;
-            });
-    }
-
     // 展开 / 收起卡片正文
     function toggleCard(card) {
         // classList.toggle 返回「类名是否仍存在」：true => 刚展开，false => 刚收起
         const expanded = card.classList.toggle("expanded");
         card.setAttribute("aria-expanded", String(expanded));
-
-        // 仅在展开时触发加载；收起时无需重新请求
-        if (expanded) {
-            loadBody(card);
-        }
     }
 
     // 解析 YYYY/MM/DD 为时间戳；用 UTC 避免夏令时导致一天出现 23/25 小时偏差
@@ -201,8 +134,6 @@
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
         card.setAttribute("aria-expanded", "false");
-        // 把正文地址挂在 data-url 上，展开时按需加载
-        card.dataset.url = record.url || "#";
 
         // 头部：日期 / 标题 / 简述，默认始终可见
         const header = create("div", "card-header");
@@ -211,8 +142,10 @@
         header.appendChild(create("p", "timeline-desc", record.desc || ""));
         card.appendChild(header);
 
-        // 正文区域：默认隐藏（由 CSS 控制），展开时才按需填充内容
+        // 正文区域：默认隐藏（由 CSS 控制），渲染时直接填充内嵌的 Markdown 正文
         const body = create("div", "card-body");
+        const bodyText = String(record.body || "").trim();
+        body.innerHTML = bodyText ? markdownToHtml(bodyText) : TIP_EMPTY;
         card.appendChild(body);
 
         // 中间圆点（绝对定位，不参与 flex 布局）

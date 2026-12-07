@@ -262,9 +262,9 @@ singletons:
                 name: desc
                 widget: string
                 required: false
-              - label: "链接"
-                name: url
-                widget: string
+              - label: "正文"
+                name: body
+                widget: markdown
                 required: false
 
   # 作品页

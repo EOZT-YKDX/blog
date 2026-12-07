@@ -14,7 +14,8 @@
  *   - 标题优先取 Frontmatter 的 title，否则取文件名前缀之后的部分。
  *   - 简述优先取 Frontmatter 的 desc / description / summary / excerpt，
  *     否则截取正文前 50 个字。
- *   - url 生成为 GitHub Raw 链接，指向仓库中的 Markdown 原文。
+ *   - 正文取 Frontmatter 之后的 Markdown 原文，内嵌进 body 字段，
+ *     归档页直接渲染，无需再发起外部请求。
  */
 
 "use strict";
@@ -29,13 +30,6 @@ const CONFIG = {
 
     // 输出的 JSON 路径（相对仓库根，需与前端 fetch 的地址一致）
     outputPath: "data/archive.json",
-
-    // GitHub 仓库信息，用于生成 Raw 链接
-    github: {
-        user: "EOZT-YKDX",
-        repo: "blog",
-        branch: "main"
-    },
 
     // 简述兜底：Frontmatter 无描述时，截取正文前多少个字符
     excerptLength: 50,
@@ -116,18 +110,6 @@ function extractExcerpt(body, length) {
     return text.slice(0, length).replace(/\s+\S*$/, "") + "…";
 }
 
-/**
- * 生成 GitHub Raw 链接。
- * 例如：https://raw.githubusercontent.com/EOZT-YKDX/blog/main/content/posts/xxx.md
- */
-function buildRawUrl(postsDir, filename) {
-    const g = CONFIG.github;
-    const prefix = postsDir.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-    return "https://raw.githubusercontent.com/"
-        + g.user + "/" + g.repo + "/" + g.branch + "/"
-        + prefix + "/" + filename;
-}
-
 // ========== 主流程 ==========
 function main() {
     const postsDir = path.join(__dirname, CONFIG.postsDir);
@@ -156,9 +138,9 @@ function main() {
             || path.basename(file, path.extname(file));
         const desc = data.desc || data.description || data.summary || data.excerpt
             || extractExcerpt(parsed.body, CONFIG.excerptLength);
-        const url = buildRawUrl(CONFIG.postsDir, path.basename(file));
+        const body = parsed.body.trim();
 
-        return { date: date, title: title, desc: desc, url: url };
+        return { date: date, title: title, desc: desc, body: body };
     });
 
     // 无法确定日期的文章会破坏时间线排序，跳过并给出提示
