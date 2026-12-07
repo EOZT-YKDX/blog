@@ -108,15 +108,18 @@
 
     // ========== 卡片展开 / 收起 ==========
 
-    // 切换展开态，并在首次展开时按需请求正文
-    function toggleCard(card) {
-        // classList.toggle 返回「类名是否仍存在」：true => 刚展开，false => 刚收起
-        const expanded = card.classList.toggle("expanded");
-        card.setAttribute("aria-expanded", String(expanded));
+    // 展开卡片：仅负责展开（收起只交给底部「收起内容」按钮）
+    function expandCard(card) {
+        // 已展开则不重复处理，直接返回，不做任何操作
+        if (!card || card.classList.contains("expanded")) return;
+
+        // 添加展开态，CSS 的 grid 0fr -> 1fr 过渡负责高度动画
+        card.classList.add("expanded");
+        card.setAttribute("aria-expanded", "true");
 
         const state = card._archiveState;
-        // 收起、或已加载、或加载中：无需任何动作，直接返回
-        if (!expanded || state.loaded || state.loading) return;
+        // 已加载或加载中：无需再请求，直接返回
+        if (state.loaded || state.loading) return;
 
         // 无 url（也无内嵌 body）：直接显示占位提示，不发起请求
         if (!state.url) {
@@ -147,8 +150,9 @@
         // 仅展开态才执行收起，避免误触时反向展开
         if (!card || !card.classList.contains("expanded")) return;
 
-        // 复用 toggleCard：移除 .expanded 并同步 aria-expanded="false"
-        toggleCard(card);
+        // 移除展开态，CSS 的 grid 1fr -> 0fr 过渡负责折叠动画
+        card.classList.remove("expanded");
+        card.setAttribute("aria-expanded", "false");
 
         // 等折叠动画（--duration-drawer: 0.3s）结束后，把卡片滚回视野中央
         setTimeout(function () {
@@ -244,9 +248,9 @@
         App.pageBody.innerHTML = "";
         App.pageBody.appendChild(block);
 
-        // 点击卡片原地展开/收起正文（事件委托，一次绑定覆盖所有卡片）
+        // 点击卡片主体仅展开（事件委托，一次绑定覆盖所有卡片）；收起交给底部按钮
         timeline.addEventListener("click", function (e) {
-            // 收起按钮：阻止冒泡，单独走收起逻辑，避免触发外层卡片的展开切换
+            // 收起按钮：阻止冒泡，单独走收起逻辑，避免触发外层卡片的展开
             const btn = e.target.closest(".btn-collapse");
             if (btn) {
                 e.stopPropagation();
@@ -254,24 +258,25 @@
                 return;
             }
 
+            // 卡片主体：已展开时 expandCard 内部会直接 return，不做任何操作
             const card = e.target.closest(".timeline-card");
             if (!card) return;
-            toggleCard(card);
+            expandCard(card);
         });
 
-        // 键盘可达：Enter / Space 触发展开收起
+        // 键盘可达：Enter / Space 触发展开（收起只交给底部按钮）
         timeline.addEventListener("keydown", function (e) {
             if (e.key !== "Enter" && e.key !== " ") return;
 
             // 收起按钮是原生 button，Enter/Space 会自动触发 click 事件，
-            // 交给上面的 click 委托统一处理，避免此处再 toggle 一次（造成二次切换）
+            // 交给上面的 click 委托统一处理，避免此处重复展开
             if (e.target.closest(".btn-collapse")) return;
 
             const card = e.target.closest(".timeline-card");
             if (!card) return;
 
             e.preventDefault(); // 阻止空格滚动页面
-            toggleCard(card);
+            expandCard(card);
         });
 
         // 按日期降序（最新在前），不改动原数据
