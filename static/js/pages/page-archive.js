@@ -92,7 +92,12 @@
     // 规则：# -> <h2>、## -> <h3>…（正文标题从 h2 起，h1 留给页面标题）
     //       **加粗** -> <strong>，换行统一替换为 <br>
     function markdownToHtml(md) {
-        const lines = String(md).replace(/\r\n?/g, "\n").split("\n");
+        // 先剥离开头的 YAML Frontmatter（--- 包裹的元信息），避免被当成正文渲染
+        const text = String(md)
+            .replace(/^\uFEFF/, "")                     // 去掉可能的 BOM
+            .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+
+        const lines = text.replace(/\r\n?/g, "\n").split("\n");
         const out = [];
 
         for (let i = 0; i < lines.length; i++) {
