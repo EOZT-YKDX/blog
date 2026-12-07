@@ -2,8 +2,9 @@
  * 归档页渲染
  * 数据来自 data/archive.json：按年份分组、左右交替的中心对称时间线
  * 结构：年份节点 .timeline-year-item > .timeline-year-node
- *       记录节点 .timeline-item.left/right > a.timeline-card + span.timeline-dot
- * 交互：点击 .timeline-card 弹出 #reading-modal 阅读层
+ *       记录节点 .timeline-item.left/right > .timeline-card + span.timeline-dot
+ *       卡片内部 .card-header（日期/标题/简述） + .card-body（正文，默认隐藏）
+ * 交互：点击 .timeline-card 原地展开/收起正文
  */
 
 (function () {
@@ -22,70 +23,11 @@
     const MARGIN_PER_DAY = 1;     // 每差一天增加的像素 —— 10 → 1，放缓增长斜率
     const MARGIN_FIRST = 18;      // 每年第一条的固定 margin-top —— 16 → 18，微调保证年份节点清晰
 
-    // ========== 阅读模态框 ==========
-    const modal = document.getElementById("reading-modal");
-    const modalDate = document.getElementById("reading-modal-date");
-    const modalTitle = document.getElementById("reading-modal-title");
-    const modalBody = document.getElementById("reading-modal-body");
-
-    let modalBound = false; // 防止重复绑定关闭事件
-
-    // 打开阅读层：注入内容 + 触发动画
-    function openReading(date, title, content) {
-        if (!modal) return;
-
-        if (modalDate) modalDate.textContent = date || "";
-        if (modalTitle) modalTitle.textContent = title || "";
-
-        if (modalBody) {
-            if (!content || content.trim() === "") {
-                // 无正文：注入占位提示
-                modalBody.innerHTML = '<p class="empty-content-tip">目前站长还没有写出完整文章，敬请期待</p>';
-            } else {
-                // 有正文：注入完整内容（支持 HTML）
-                modalBody.innerHTML = content;
-            }
-        }
-
-        // 移除 hidden、添加 active 触发 CSS 动画
-        modal.classList.remove("hidden");
-        modal.classList.add("active");
-        modal.setAttribute("aria-hidden", "false");
-
-        // 锁定背景滚动
-        document.body.style.overflow = "hidden";
-    }
-
-    // 关闭阅读层
-    function closeReading() {
-        if (!modal) return;
-
-        modal.classList.remove("active");
-        modal.classList.add("hidden");
-        modal.setAttribute("aria-hidden", "true");
-
-        // 解除背景滚动限制
-        document.body.style.overflow = "";
-    }
-
-    // 绑定关闭入口：遮罩 / 关闭按钮 / Esc
-    function initReadingModal() {
-        if (!modal || modalBound) return;
-        modalBound = true;
-
-        // 点击遮罩（data-close-modal）或关闭按钮关闭
-        modal.addEventListener("click", function (e) {
-            if (e.target.closest("[data-close-modal]")) {
-                closeReading();
-            }
-        });
-
-        // Esc 关闭
-        document.addEventListener("keydown", function (e) {
-            if ((e.key === "Escape" || e.keyCode === 27) && modal.classList.contains("active")) {
-                closeReading();
-            }
-        });
+    // 展开 / 收起卡片正文
+    function toggleCard(card) {
+        // toggle 返回「类名是否仍存在」：移除 => 已展开
+        const expanded = card.classList.toggle("expanded");
+        card.setAttribute("aria-expanded", String(expanded));
     }
 
     // 解析 YYYY/MM/DD 为时间戳；用 UTC 避免夏令时导致一天出现 23/25 小时偏差
@@ -102,26 +44,30 @@
         return yearItem;
     }
 
-    // 单条记录节点（<a> 包裹内容 + 中间圆点）
+    // 单条记录节点（卡片 + 中间圆点）
     function createRecord(record, marginTop, side) {
         const item = create("div", "timeline-item " + side);
         item.style.marginTop = marginTop + "px";
 
-        // 卡片主体
-        const card = create("a", "timeline-card");
-        card.href = record.url || "#";
+        // 卡片主体：可点击展开/收起，不再是 <a> 链接
+        const card = create("div", "timeline-card");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-expanded", "false");
 
-        // 把数据挂到卡片上，供点击时读取
-        card.dataset.date = record.date || "";
-        card.dataset.title = record.title || "";
-        card.dataset.desc = record.desc || "";
-        card.dataset.content = record.content || "";
+        // 头部：日期 / 标题 / 简述，默认始终可见
+        const header = create("div", "card-header");
+        header.appendChild(create("span", "timeline-date", record.date || ""));
+        header.appendChild(create("p", "timeline-title", record.title || ""));
+        header.appendChild(create("p", "timeline-desc", record.desc || ""));
+        card.appendChild(header);
 
-        card.appendChild(create("span", "timeline-card-date", record.date || ""));
-        card.appendChild(create("span", "timeline-card-title", record.title || ""));
-        if (record.desc) {
-            card.appendChild(create("span", "timeline-card-meta", record.desc));
-        }
+        // 正文：默认隐藏（由 CSS 控制），点击展开；无 content 时注入灰色占位提示
+        const body = create("div", "card-body");
+        body.innerHTML = record.content
+            ? record.content
+            : '<p class="empty-tip">目前站长还没有写出完整文章，敬请期待</p>';
+        card.appendChild(body);
 
         // 中间圆点（绝对定位，不参与 flex 布局）
         item.appendChild(card);
@@ -135,9 +81,6 @@
 
         App.renderHead(archive);
 
-        // 绑定一次模态框关闭逻辑
-        initReadingModal();
-
         // 时间线容器放在单列区块内
         const block = create("section", "page-block page-block-single");
         const body = create("div", "block-body");
@@ -149,14 +92,23 @@
         App.pageBody.innerHTML = "";
         App.pageBody.appendChild(block);
 
-        // 点击卡片打开阅读层（事件委托，一次绑定即可覆盖所有卡片）
+        // 点击卡片原地展开/收起正文（事件委托，一次绑定覆盖所有卡片）
         timeline.addEventListener("click", function (e) {
             const card = e.target.closest(".timeline-card");
             if (!card) return;
 
-            e.preventDefault(); // 阻止 <a> 默认跳转
+            toggleCard(card);
+        });
 
-            openReading(card.dataset.date, card.dataset.title, card.dataset.content);
+        // 键盘可达：Enter / Space 触发展开收起
+        timeline.addEventListener("keydown", function (e) {
+            if (e.key !== "Enter" && e.key !== " ") return;
+
+            const card = e.target.closest(".timeline-card");
+            if (!card) return;
+
+            e.preventDefault(); // 阻止空格滚动页面
+            toggleCard(card);
         });
 
         // 按日期降序（最新在前），不改动原数据

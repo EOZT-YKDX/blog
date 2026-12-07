@@ -78,7 +78,6 @@
 
     width: calc(50% - 40px);
 
-    gap: var(--space-8);
     padding: 24px 30px;
 
     /* 细边框 + 圆角 */
@@ -86,28 +85,39 @@
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
 
-    /* 基础阴影，供悬停平滑过渡 */
+    /* 基础阴影 */
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 
-    /* 去掉 <a> 默认下划线 */
-    text-decoration: none;
+    /* 不再是 <a>，用指针提示可点击 */
+    cursor: pointer;
 
-    transition: background-color var(--duration) var(--ease),
-                border-color var(--duration) var(--ease),
-                transform var(--duration) var(--ease),
-                box-shadow var(--duration) var(--ease);
+    /* 平滑过渡背景、边框、缩放与阴影（0.3s） */
+    transition: all var(--duration-drawer) var(--ease);
 }
 
+/* 悬停：轻微提亮，提示可点击 */
 .timeline-card:hover {
     background-color: var(--color-surface-lift);
     border-color: var(--color-hairline-strong);
+}
 
-    /* 悬停：微微放大 + 阴影加深，提示可点击 */
+/* 展开态：提亮背景 + 明显边框 + 阴影 + 微放大，从时间轴上凸出 */
+.timeline-card.expanded {
+    background-color: var(--color-surface-lift);
+    border-color: var(--color-hairline-strong);
+
     transform: scale(1.02);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
-.timeline-card-date {
+/* 卡片头部：日期 / 标题 / 简述，纵向排列 */
+.card-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.timeline-date {
     font-family: var(--font-mono);
     font-size: var(--text-window);
     letter-spacing: var(--tracking-caption);
@@ -115,19 +125,63 @@
     color: var(--color-text-dim);
 }
 
-.timeline-card-title {
-    /* 标题下边距，与描述拉开层次 */
-    margin-bottom: var(--space-8);
-
+.timeline-title {
     font-size: var(--text-body);
     font-weight: 400;
     color: var(--color-text);
 }
 
-.timeline-card-meta {
+.timeline-desc {
     font-size: var(--text-row);
     line-height: 1.9;
     color: var(--color-text-muted);
+}
+
+/* 卡片正文：默认隐藏，展开后显示 */
+.card-body {
+    display: none;
+
+    margin-top: var(--space-16);
+    padding-top: var(--space-16);
+
+    /* 虚线分隔：与头部拉开 */
+    border-top: var(--hairline) dashed var(--color-hairline);
+
+    font-size: var(--text-body);
+    line-height: 1.9;
+    color: var(--color-text-muted);
+}
+
+/* 正文段落之间的间距（正文由多个 <p> 组成） */
+.card-body p + p {
+    margin-top: var(--space-12);
+}
+
+/* 展开时显示正文，并配合卡片高度变化做轻微淡入 */
+.timeline-card.expanded .card-body {
+    display: block;
+
+    animation: card-body-in var(--duration-drawer) var(--ease);
+}
+
+@keyframes card-body-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 无正文时的占位提示 */
+.empty-tip {
+    padding: var(--space-16) 0;
+
+    text-align: center;
+    font-style: italic;
+    color: var(--color-text-dim);
 }
 
 /* ---------- 中间圆点 ---------- */
@@ -160,151 +214,6 @@
     color: var(--color-text-dim);
 }
 
-/* ========== 阅读模态框：点击卡片放大阅读 ========== */
-.reading-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 999;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: var(--space-24);
-
-    /* 默认隐藏：透明 + 禁止交互（保留布局，保证过渡动画可运行） */
-    opacity: 0;
-    pointer-events: none;
-
-    transition: opacity var(--duration) var(--ease);
-}
-
-/* 半透明黑色遮罩 + 轻微模糊 */
-.reading-modal-overlay {
-    position: absolute;
-    inset: 0;
-
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-}
-
-/* 居中大卡片（阅读内容容器） */
-.reading-content {
-    position: relative;
-    z-index: 1;
-
-    display: flex;
-    flex-direction: column;
-
-    width: 100%;
-    max-width: 800px;
-    max-height: 80vh;
-
-    padding: var(--space-40);
-
-    border: var(--hairline) solid var(--color-hairline);
-    border-radius: var(--radius-md);
-    background-color: var(--color-surface);
-
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
-
-    /* 初始态：略微缩小并下沉，显示时上浮放大 */
-    transform: scale(0.95) translateY(20px);
-    transition: transform var(--duration) var(--ease);
-}
-
-/* 关闭按钮 */
-.reading-modal-close {
-    position: absolute;
-    top: var(--space-16);
-    right: var(--space-16);
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 40px;
-    height: 40px;
-
-    border: var(--hairline) solid var(--color-hairline);
-    border-radius: var(--radius-pill);
-    background-color: var(--color-surface-lift);
-
-    color: var(--color-text-soft);
-    cursor: pointer;
-
-    transition: background-color var(--duration) var(--ease),
-                color var(--duration) var(--ease),
-                transform var(--duration) var(--ease);
-}
-
-.reading-modal-close:hover {
-    background-color: var(--color-hairline-strong);
-    color: var(--color-text);
-    transform: rotate(90deg);
-}
-
-/* 卡片内部：日期 / 标题 / 正文 */
-.reading-modal-date {
-    padding-right: var(--space-56); /* 给右上角关闭按钮让位 */
-
-    font-family: var(--font-mono);
-    font-size: var(--text-window);
-    letter-spacing: var(--tracking-caption);
-    text-transform: uppercase;
-    color: var(--color-text-dim);
-
-    flex-shrink: 0;
-}
-
-.reading-modal-title {
-    padding-right: var(--space-56); /* 给右上角关闭按钮让位 */
-
-    margin-top: var(--space-8);
-
-    font-size: var(--text-lead);
-    font-weight: 500;
-    line-height: 1.5;
-    color: var(--color-text);
-
-    flex-shrink: 0;
-}
-
-.reading-modal-body {
-    margin-top: var(--space-16);
-
-    font-size: var(--text-body);
-    line-height: 1.9;
-    color: var(--color-text-muted);
-
-    /* 长文本独立滚动，标题/日期保持固定 */
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-/* 无正文时的占位提示 */
-.empty-content-tip {
-    padding: 60px 0;
-
-    text-align: center;
-    font-style: italic;
-    color: var(--color-text-dim);
-
-    border-top: var(--hairline) dashed var(--color-hairline);
-}
-
-/* 显示态：遮罩淡入 + 卡片上浮放大 */
-.reading-modal.active {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.reading-modal.active .reading-content {
-    transform: scale(1) translateY(0);
-}
-
 /* ---------- 响应式：移动端 ---------- */
 @media screen and (max-width: 768px) {
     /* 轴线靠左 */
@@ -335,17 +244,13 @@
         width: calc(100% - 48px);
     }
 
+    /* 移动端不放大：避免近全宽卡片缩放导致横向溢出 */
+    .timeline-card.expanded {
+        transform: none;
+    }
+
     /* 圆点靠左 */
     .timeline-dot {
         left: var(--space-16);
-    }
-
-    /* 阅读模态框在移动端收窄内边距 */
-    .reading-modal {
-        padding: var(--space-16);
-    }
-
-    .reading-content {
-        padding: var(--space-24);
     }
 }
