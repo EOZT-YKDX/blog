@@ -48,14 +48,23 @@
 
     // ========== 正文解析 ==========
 
-    // 转义 HTML 特殊字符，防止文章内容注入标签
-    function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
+    // 用 marked 解析正文（Markdown 与 HTML 混排），返回 HTML 字符串。
+    // 统一剥离 BOM 与开头的 YAML Frontmatter，避免被当作正文渲染。
+    function renderBody(md) {
+        const text = String(md || "")
+            .replace(/^\uFEFF/, "")                     // 去掉可能的 BOM
+            .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, ""); // 剥离 YAML Frontmatter
+
+        // marked 未加载（CDN 被拦截 / 离线）时兜底：转义后按行输出，保证内容可见且不被注入
+        if (!window.marked || typeof window.marked.parse !== "function") {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\r\n?|\n/g, "<br>");
+        }
+
+        return window.marked.parse(text, { headerIds: false, mangle: false });
     }
 
     // 请求目标资源：用 arrayBuffer + TextDecoder 解码，确保 UTF-8 不乱码。
@@ -69,41 +78,6 @@
             .then(function (buf) {
                 return new TextDecoder("utf-8").decode(buf);
             });
-    }
-
-    // 行内 Markdown 语法：**加粗**、*斜体*、`行内代码`（先转义，避免注入）
-    function inlineMarkdown(text) {
-        return escapeHtml(text)
-            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-            .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-            .replace(/`([^`]+)`/g, "<code>$1</code>");
-    }
-
-    // 将基础 Markdown 转换为 HTML（轻量正则实现，未引入 marked.js）。
-    // 规则：# -> <h2>、## -> <h3>…（正文标题从 h2 起，h1 留给页面标题）
-    //       **加粗** -> <strong>，换行统一替换为 <br>
-    function markdownToHtml(md) {
-        // 先剥离开头的 YAML Frontmatter（--- 包裹的元信息），避免被当成正文渲染
-        const text = String(md)
-            .replace(/^\uFEFF/, "")                     // 去掉可能的 BOM
-            .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
-
-        const lines = text.replace(/\r\n?/g, "\n").split("\n");
-        const out = [];
-
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-
-            const heading = line.match(/^(#{1,6})\s+(.+)$/);
-            if (heading) {
-                const level = Math.min(heading[1].length + 1, 6);
-                out.push("<h" + level + ">" + inlineMarkdown(heading[2]) + "</h" + level + ">");
-            } else {
-                out.push(inlineMarkdown(line));
-            }
-        }
-
-        return out.join("<br>");
     }
 
     // 解析 YYYY/MM/DD 为时间戳；用 UTC 避免夏令时导致一天出现 23/25 小时偏差
@@ -138,7 +112,7 @@
             .then(function (md) {
                 state.loaded = true;
                 state.loading = false;
-                card._bodyContent.innerHTML = markdownToHtml(md);
+                card._bodyContent.innerHTML = renderBody(md);
             })
             .catch(function () {
                 state.loaded = true;
@@ -196,7 +170,7 @@
         if (state.inline) {
             // 内嵌 Markdown 已在数据里，直接解析，无需再发请求
             state.loaded = true;
-            content.innerHTML = markdownToHtml(state.inline);
+            content.innerHTML = renderBody(state.inline);
         } else if (state.url) {
             // 有真实 url：折叠时先挂加载占位，首次展开时才去请求
             content.innerHTML = TIP_LOADING;
@@ -224,8 +198,8 @@
     function renderTimeline(items) {
         if (!App.pageBody) return;
 
-        // 时间线容器放在单列区块内
-        const block = create("section", "page-block page-block-single");
+        // 时间线容器放在单列区块内（timeline-block 标记该区块不做整体淡入，由卡片逐条入场）
+        const block = create("section", "page-block page-block-single timeline-block");
         const body = create("div", "block-body");
         const timeline = create("div", "timeline");
         timeline.id = "archive-timeline";
@@ -300,10 +274,22 @@
         App.pageBody.appendChild(create("p", "archive-empty", LIST_EMPTY));
     }
 
+    // 骨架年份节点：与 .timeline-year 同尺寸的居中占位药丸
+    function createSkeletonYear() {
+        const wrap = create("div", "timeline-year-wrap");
+        wrap.appendChild(window.Skeleton.block("skel-year"));
+        return wrap;
+    }
+
     // 构建一条骨架时间线记录：复用 .timeline-item/.timeline-connector/.timeline-dot 布局，
     // 卡片本体用 .skel-timeline-card（与 .timeline-card 同尺寸，但无交互）
-    function createSkeletonRecord(side) {
+    // marginTop：与真实时间线一致的上边距，由调用方按日期差计算后传入
+    function createSkeletonRecord(side, marginTop) {
         const item = create("div", "timeline-item " + side + " skel-item");
+
+        if (marginTop > 0) {
+            item.style.marginTop = marginTop + "px";
+        }
 
         const card = create("div", "skel-timeline-card");
         const header = create("div", "card-header");
@@ -319,12 +305,20 @@
         return item;
     }
 
+    // 骨架占位结构：与真实归档数据的年份分布、条目数与日期间隔保持一致，
+    // 让骨架屏与最终内容在布局上尽量接近，减少加载完成后的跳动
+    const SKELETON_DATES = [
+        "2026/12/06", "2026/12/03", "2026/11/28", "2026/11/18", "2026/06/15",
+        "2025/12/31", "2025/12/20", "2025/08/15"
+    ];
+
     // 数据返回前：渲染骨架时间线（减少动态 / 脚本缺失时直接跳过，等真实内容显示最终状态）
     function renderSkeleton() {
         if (!App.pageBody) return;
         if (!window.Skeleton || !window.Skeleton.supported) return;
 
-        const block = create("section", "page-block page-block-single");
+        // 与真实渲染共用「单列 + timeline-block」结构，timeline-block 标记该区块不做整体淡入
+        const block = create("section", "page-block page-block-single timeline-block");
         const body = create("div", "block-body");
         const timeline = create("div", "timeline");
         timeline.id = "archive-timeline"; // 复用轴线与圆点定位变量
@@ -337,11 +331,38 @@
         // 整个时间线盖一层扫光
         window.Skeleton.shine(timeline);
 
-        // 三条占位记录：左右交替，与真实卡片布局一致
-        for (let i = 0; i < 3; i++) {
-            const side = i % 2 === 0 ? "right" : "left";
-            timeline.appendChild(createSkeletonRecord(side));
-        }
+        // 复用与真实渲染相同的间距规则：基础 20px + 每日 2px，上限 100px
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const BASE_GAP = 20;
+        const GAP_PER_DAY = 2;
+        const GAP_MAX = 100;
+
+        let prevDate = null;
+        let prevYear = null;
+
+        SKELETON_DATES.forEach(function (date, index) {
+            const year = date.slice(0, 4);
+            const current = toTimestamp(date);
+
+            // 进入新年份：插入居中年份节点，并重置间距基准
+            if (year !== prevYear) {
+                timeline.appendChild(createSkeletonYear());
+                prevDate = null;
+                prevYear = year;
+            }
+
+            let marginTop = 0;
+            if (prevDate !== null) {
+                const dayDiff = Math.round((prevDate - current) / DAY_MS);
+                marginTop = Math.min(GAP_MAX, BASE_GAP + dayDiff * GAP_PER_DAY);
+            }
+
+            // 按全局索引奇偶左右交替，与真实渲染一致
+            const side = index % 2 === 0 ? "right" : "left";
+            timeline.appendChild(createSkeletonRecord(side, marginTop));
+
+            prevDate = current;
+        });
     }
 
     // 归档页入口：自己 fetch 归档数据，渲染前显示骨架时间线

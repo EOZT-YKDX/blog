@@ -25,11 +25,12 @@
 
         <link rel="stylesheet" href="./static/css/common/base.css"> <!-- 全站基础样式：作品网格与页脚 -->
         <link rel="stylesheet" href="./static/css/common/reveal.css"> <!-- 淡入上移滚动入场动画 -->
-        <link rel="stylesheet" href="./static/css/common/skeleton.css"> <!-- 扫光骨架屏：卡片列表加载占位 -->
+        <link rel="stylesheet" href="./static/css/common/skeleton.css?v=1"> <!-- 扫光骨架屏：卡片列表加载占位 -->
         <link rel="stylesheet" href="./static/css/pages/page-common.css"> <!-- 内页公共样式：首屏与区块骨架 -->
         <link rel="stylesheet" href="./static/css/pages/page-archive.css?v=7"> <!-- 归档页时间线样式 -->
 
         <link rel="icon" href="https://fileassets.us.ci/file/avatar/avatar.png" type="image/png"> <!-- 网站图标 -->
+        <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script> <!-- Markdown 解析（marked.js）：渲染正文中的 Markdown 与 HTML 混排内容 -->
         <title>归档 · 夜の星</title>
     </head>
     <body data-page="archive">
@@ -40,6 +41,7 @@
                     <div class="sk sk-avatar"></div>
                     <div class="sk sk-nav-text"></div>
                     <div class="skel-nav-links">
+                        <div class="sk sk-nav-link"></div>
                         <div class="sk sk-nav-link"></div>
                         <div class="sk sk-nav-link"></div>
                         <div class="sk sk-nav-link"></div>
@@ -173,10 +175,10 @@
         </footer>
 
         <script src="./static/js/common/nav.js"></script> <!-- 导航栏折叠 -->
-        <script src="./static/js/common/reveal.js"></script> <!-- 淡入上移滚动入场动画 -->
+        <script src="./static/js/common/reveal.js?v=1"></script> <!-- 淡入上移滚动入场动画 -->
         <script src="./static/js/common/skeleton.js"></script> <!-- 扫光骨架屏：卡片列表加载占位 -->
         <script src="./static/js/pages/page-common.js"></script> <!-- 内页公共逻辑 -->
-        <script src="./static/js/pages/page-archive.js?v=8"></script> <!-- 归档页渲染 -->
+        <script src="./static/js/pages/page-archive.js?v=9"></script> <!-- 归档页渲染 -->
         <script src="./static/js/pages/page.js"></script> <!-- 内页入口：读取数据并分发渲染 -->
     </body>
 </html>

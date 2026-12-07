@@ -8,8 +8,8 @@
 (function () {
     "use strict";
 
-    // 参与淡入上移的正文区块（块级，避免对每张卡片/每行文字单独做动画）
-    const REVEAL_SELECTOR = ".stack-strip, .work, .page-block";
+    // 参与淡入上移的元素：首页作品/技术栈区块、内页正文区块，以及归档时间线卡片（逐条入场）
+    const REVEAL_SELECTOR = ".stack-strip, .work, .page-block:not(.timeline-block), .timeline-item:not(.skel-item)";
 
     // 元素进入视口达到该比例后触发
     const REVEAL_THRESHOLD = 0.1;

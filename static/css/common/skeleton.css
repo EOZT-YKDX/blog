@@ -62,14 +62,12 @@
 }
 
 /* ========== 归档时间线骨架 ========== */
-/* 记录节点：复用 .timeline-item 的定位与左右交替，卡片本体替换为无交互的骨架卡片 */
-.skel-item {
-    /* 占位记录之间的间距，与真实时间线的呼吸感一致 */
-    margin-top: var(--space-32);
-}
+/* 年份药丸占位：与 .timeline-year 同尺寸（4 位年份 mono caption + 上下留白 + 描边） */
+.skel-year {
+    width: 66px;
+    height: calc(var(--text-caption) * 1.6 + var(--space-6) * 2 + var(--hairline) * 2);
 
-.skel-item:first-child {
-    margin-top: 0;
+    border-radius: var(--radius-pill);
 }
 
 /* 骨架卡片：与 .timeline-card 同尺寸、同外观（去掉交互与阴影过渡） */
@@ -90,7 +88,7 @@
     background-color: var(--color-surface);
 }
 
-/* 卡片头内的占位行：分别对应日期 / 标题 / 简述 */
+/* 卡片头内的占位行：分别对应日期 / 标题 / 简述（简述按真实折行高度占两行） */
 .skel-block-date {
     width: 88px;
     height: calc(var(--text-window) * 1.6);
@@ -103,7 +101,7 @@
 
 .skel-block-desc {
     width: 100%;
-    height: calc(var(--text-row) * 1.9);
+    height: calc(var(--text-row) * 1.9 * 2);
 }
 
 /* ========== 响应式：与真实时间线一致，窄屏卡片靠右 ========== */
@@ -113,6 +111,11 @@
         margin-left: 40px;
         margin-right: 0;
         width: calc(100% - 40px);
+    }
+
+    /* 年份药丸占位对齐到左轴线，与 .timeline-year 一致 */
+    .skel-year {
+        transform: translateX(calc(-50% + 20px));
     }
 }
 
