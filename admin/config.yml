@@ -129,7 +129,10 @@ singletons:
             fields:
               - label: "日期"
                 name: date
-                widget: string
+                widget: datetime
+                type: date
+                format: YYYY/MM/DD
+                picker_utc: false
               - label: "内容"
                 name: text
                 widget: string
@@ -232,7 +235,10 @@ singletons:
                 fields:
                   - label: "日期"
                     name: date
-                    widget: string
+                    widget: datetime
+                    type: date
+                    format: YYYY/MM/DD
+                    picker_utc: false
                   - label: "标题"
                     name: title
                     widget: string
@@ -370,7 +376,10 @@ singletons:
                 widget: string
               - label: "日期"
                 name: date
-                widget: string
+                widget: datetime
+                type: date
+                format: YYYY/MM/DD
+                picker_utc: false
                 required: false
               - label: "描述"
                 name: desc
@@ -477,7 +486,7 @@ singletons:
                     name: date
                     widget: datetime
                     type: date
-                    format: YYYY-MM-DD
+                    format: YYYY/MM/DD
                     picker_utc: false
                     required: false
                   - label: "留言"
