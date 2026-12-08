@@ -198,6 +198,62 @@
         }
       }
     </style>
+
+    <style>
+      @media (max-width: 768px) {
+        /* 1. 彻底解除页面的高度锁定，恢复自然滚动 */
+        html, body, 
+        [class*="app-shell"], 
+        [class*="outer"], 
+        [class*="main"], 
+        [class*="page-root"], 
+        [class*="content-editor"], 
+        [class*="body"] {
+          height: auto !important;
+          min-height: 100vh !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+        }
+
+        /* 2. 强制主容器不要产生横向溢出 */
+        [class*="app-shell"], 
+        [class*="content-editor"], 
+        [class*="pane-wrapper"] {
+          width: 100% !important;
+          max-width: 100vw !important;
+          min-width: 0 !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 3. 修复左右分屏（编辑 vs 预览）强制改为上下堆叠 */
+        [class*="pane-wrapper"] {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 16px !important;
+          padding: 0 12px !important; /* 增加一点边距，防贴边 */
+        }
+
+        /* 4. 恢复左侧编辑区和右侧预览区的正常宽度 */
+        [class*="pane-wrapper"] > [class*="pane"] {
+          width: 100% !important;
+          min-width: 100% !important;
+          flex: none !important;
+          padding: 0 !important;
+        }
+
+        /* 5. 强制输入框不溢出 */
+        input, textarea, select, [class*="text-input"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
+        
+        /* 隐藏可能因为拉伸产生的顶部/底部多余分割线 */
+        [class*="header"] {
+          border-right: none !important;
+        }
+      }
+    </style>
   </head>
   <body>
     <script data-cfasync="false" src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
