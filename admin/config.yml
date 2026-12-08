@@ -22,6 +22,10 @@ media_libraries:
   stock_assets:
     providers: []
 
+# 编辑器：开启右侧实时预览（编辑条目时右侧实时渲染对应页面）
+editor:
+  preview: true
+
 # 内容集合
 collections:
   - name: posts
@@ -234,6 +238,8 @@ singletons:
   - name: archive
     label: "归档页内容"
     file: data/archive.json
+    # 右侧实时预览：指向归档页的干净 URL（Cloudflare Pages 会把 archive.html 映射为 /archive）
+    preview_path: /archive
     fields:
       - label: "页首"
         name: archive
@@ -248,19 +254,25 @@ singletons:
           - label: "导语"
             name: lead
             widget: string
-          - label: "归档条目（按日期自动降序，无需手动排序）"
+          # 批注 3：去掉“按日期自动降序”的冗余提示，仅保留「归档条目」
+          - label: "归档条目"
             name: items
             widget: list
             fields:
-              - label: "日期（YYYY/MM/DD）"
+              # 批注 1：改为原生日期选择器，存入格式固定为 YYYY/MM/DD（前端按 "/" 解析，勿改成 -）
+              - label: "日期"
                 name: date
-                widget: string
+                widget: date
+                format: YYYY/MM/DD
+                date_format: YYYY/MM/DD
+                picker_utc: false
+              # 批注 2：标题/描述改为多行文本域，输入长句不挤在一行
               - label: "标题"
                 name: title
-                widget: string
+                widget: text
               - label: "描述"
                 name: desc
-                widget: string
+                widget: text
                 required: false
               - label: "正文"
                 name: body

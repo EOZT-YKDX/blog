@@ -100,10 +100,20 @@
             });
     }
 
-    // 解析 YYYY/MM/DD 为时间戳；用 UTC 避免夏令时导致一天出现 23/25 小时偏差
+    // 解析日期字符串为时间戳；兼容 "YYYY/MM/DD" 与 "YYYY-MM-DD"（含混合分隔符）。
+    // 用 UTC 避免夏令时导致一天出现 23/25 小时偏差；缺失/非法日期返回 NaN
     function toTimestamp(dateStr) {
-        const parts = dateStr.split("/").map(Number);
+        if (typeof dateStr !== "string") return NaN;
+        const parts = dateStr.trim().split(/[-/]/).map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return NaN;
         return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    // 取日期中的年份（YYYY）；兼容 "-" 与 "/" 分隔符，缺失/非法返回空串
+    function toYear(dateStr) {
+        if (typeof dateStr !== "string") return "";
+        const match = dateStr.match(/^\d{4}/);
+        return match ? match[0] : "";
     }
 
     // ========== 卡片展开 / 收起 ==========
@@ -293,7 +303,7 @@
         let prevYear = null; // 上一篇文章的年份，用于在进入新年份时插入年份节点
 
         sorted.forEach(function (record, index) {
-            const year = record.date.slice(0, 4); // 取 YYYY
+            const year = toYear(record.date); // 取 YYYY（兼容 - 与 / 分隔符）
             const current = toTimestamp(record.date);
 
             // 进入新年份：插入居中年份节点，并重置间距计算基准
