@@ -184,6 +184,36 @@
           margin-right: 0 !important;
           box-sizing: border-box !important;
         }
+
+        /* 14. 正文编辑器（Lexical）外层容器撑满并清除右侧多余边距 */
+        .sui .field[data-field-type="markdown"] > .field-wrapper,
+        .sui .field[data-field-type="markdown"] .svelte-duifo7,
+        .sui .text-editor {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin-right: 0 !important;
+          padding-right: 0 !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 15. 编辑器工具栏完全撑满 */
+        .sui .text-editor [class*="toolbar"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 16. Lexical 文本输入区撑满，右侧留 16px 呼吸感但背景填满 */
+        .sui .text-editor .lexical-root {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin-right: 0 !important;
+          box-sizing: border-box !important;
+          padding-right: 16px !important;
+          white-space: pre-wrap !important;
+          word-wrap: break-word !important;
+          word-break: break-all !important;
+        }
       }
     </style>
   </head>
