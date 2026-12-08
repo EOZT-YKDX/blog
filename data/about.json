@@ -5,6 +5,7 @@
         "lead": "一个用来记录学习、实践与生活的地方。没有宏大的目标，只想把做过的事情留下来。",
         "sections": [
             {
+                "type": "text",
                 "label": "01 / 简介",
                 "title": "关于我",
                 "paragraphs": [
@@ -21,6 +22,7 @@
                 "outro": "欢迎各位朋友联系交流~"
             },
             {
+                "type": "stack",
                 "label": "02 / 技术栈",
                 "title": "常用的东西",
                 "groups": [
@@ -39,6 +41,7 @@
                 ]
             },
             {
+                "type": "timeline",
                 "label": "03 / 时间线",
                 "title": "一些节点",
                 "timeline": [

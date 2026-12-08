@@ -186,65 +186,87 @@ singletons:
           - label: "正文区块"
             name: sections
             widget: list
-            fields:
-              - label: "区块标签"
-                name: label
-                widget: string
-              - label: "区块标题"
-                name: title
-                widget: string
-              - label: "段落（每行一条）"
-                name: paragraphs
-                widget: list
-                required: false
-                default: []
-              - label: "要点列表"
-                name: list
+            types:
+              - label: "文本 / 介绍"
+                name: text
                 widget: object
-                required: false
                 fields:
-                  - label: "列表标题"
+                  - label: "区块标签"
+                    name: label
+                    widget: string
+                  - label: "区块标题"
                     name: title
                     widget: string
-                    required: false
-                  - label: "条目"
-                    name: items
+                  - label: "段落（每行一条）"
+                    name: paragraphs
                     widget: list
                     required: false
                     default: []
-              - label: "结语"
-                name: outro
-                widget: string
-                required: false
-              - label: "技术栈分组"
-                name: groups
-                widget: list
-                required: false
-                fields:
-                  - label: "分组名"
-                    name: name
+                  - label: "要点列表"
+                    name: list
+                    widget: object
+                    required: false
+                    fields:
+                      - label: "列表标题"
+                        name: title
+                        widget: string
+                        required: false
+                      - label: "条目"
+                        name: items
+                        widget: list
+                        required: false
+                        default: []
+                  - label: "结语"
+                    name: outro
                     widget: string
-                  - label: "条目"
-                    name: items
+                    required: false
+              - label: "技术栈"
+                name: stack
+                widget: object
+                fields:
+                  - label: "区块标签"
+                    name: label
+                    widget: string
+                  - label: "区块标题"
+                    name: title
+                    widget: string
+                  - label: "技术栈分组"
+                    name: groups
                     widget: list
-                    default: []
+                    fields:
+                      - label: "分组名"
+                        name: name
+                        widget: string
+                      - label: "条目"
+                        name: items
+                        widget: list
+                        default: []
               - label: "时间线"
                 name: timeline
-                widget: list
-                required: false
+                widget: object
                 fields:
-                  - label: "日期"
-                    name: date
-                    widget: datetime
-                    type: date
-                    format: YYYY/MM/DD
-                    picker_utc: false
-                  - label: "标题"
+                  - label: "区块标签"
+                    name: label
+                    widget: string
+                  - label: "区块标题"
                     name: title
                     widget: string
-                  - label: "描述"
-                    name: desc
-                    widget: string
+                  - label: "时间线列表"
+                    name: timeline
+                    widget: list
+                    fields:
+                      - label: "日期"
+                        name: date
+                        widget: datetime
+                        type: date
+                        format: YYYY/MM/DD
+                        picker_utc: false
+                      - label: "标题"
+                        name: title
+                        widget: string
+                      - label: "描述"
+                        name: desc
+                        widget: string
 
   # 归档页
   - name: archive
