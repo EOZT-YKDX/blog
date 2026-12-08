@@ -475,7 +475,10 @@ singletons:
                     widget: string
                   - label: "日期"
                     name: date
-                    widget: string
+                    widget: datetime
+                    type: date
+                    format: YYYY-MM-DD
+                    picker_utc: false
                     required: false
                   - label: "留言"
                     name: message
