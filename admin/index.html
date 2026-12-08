@@ -89,10 +89,11 @@
           display: none !important;
         }
 
-        /* 4. 修复左侧编辑区内部滚动 */
-        /* Sveltia CMS 的左侧表单实际滚动容器是 #first-pane-body */
+        /* 4. 左侧表单滚动区：纵向滚动 + 横向截断，防止编辑器把页面拉宽 */
         #first-pane-body {
           overflow-y: auto !important;
+          overflow-x: hidden !important;
+          max-width: 100vw !important;
           height: calc(100vh - 112px) !important; /* 减去顶部保存栏和底部导航栏的高度 */
           padding-bottom: 32px !important; /* 留出底部呼吸空间 */
         }
@@ -111,77 +112,27 @@
           row-gap: 4px !important;
         }
 
-        /* 7. 精准打击富文本 / 代码编辑器内部容器，禁止横向溢出屏幕
-              覆盖 CodeMirror、ProseMirror 及 Svelte 动态生成的编辑区 */
-        [class*="editor"] *,
-        [class*="codemirror"] *,
-        [contenteditable="true"],
-        .cm-editor,
-        .ProseMirror {
-          min-width: 0 !important;
-          max-width: 100% !important;
-          box-sizing: border-box !important;
-        }
-
-        /* 8. 编辑器根容器：占满可用宽度，超宽内容在编辑器内部滚动，绝不撑破视口 */
-        .cm-editor,
-        .ProseMirror,
-        [contenteditable="true"] {
-          width: 100% !important;
-          overflow-x: auto !important;
-        }
-
-        /* 9. 超长文本 / 无空格链接强制换行，避免把容器一行撑宽 */
-        .ProseMirror,
-        [contenteditable="true"] {
-          overflow-wrap: break-word !important;
-          word-break: break-word !important;
-        }
-
-        /* 10. CodeMirror 单行内容允许软换行，长 URL 不再横向溢出 */
-        .cm-editor .cm-line {
-          white-space: pre-wrap !important;
-          overflow-wrap: break-word !important;
-          word-break: break-word !important;
-        }
-
-        /* 11. 精准定位正文编辑器容器，仅收窄编辑器宽度，不触碰其他字段 */
-        .cm-editor,
-        [class*="editor"] {
-          width: 100% !important;
-          max-width: 100% !important;
-          box-sizing: border-box !important;
-        }
-
-        /* 12. 仅对包含正文编辑器的字段加左右 16px 留白，与上方字段对齐 */
-        .sui .field:has(.cm-editor) > div,
-        .sui .field:has([class*="editor"]) > div {
-          padding-left: 16px !important;
-          padding-right: 16px !important;
-          width: 100% !important;
-          box-sizing: border-box !important;
-        }
-
-        /* 13. 解除 Sveltia 多行文本框的最小宽度限制（根治撑破屏幕的元凶） */
-        :root,
-        :host {
+        /* 7. 解除 Sveltia 内置多行/单行文本框的最小宽度限制（根治撑爆屏幕的元凶） */
+        :root, :host {
           --sui-textbox-multiline-min-width: 0 !important;
+          --sui-textbox-singleline-min-width: 0 !important;
         }
 
-        /* 14. 编辑器本体解除最小宽度，强制 100% 自适应父级，不额外溢出 */
+        /* 8. 暴力重置编辑器及其所有父级容器的宽度限制，全部 100% 自适应 */
         .cm-editor,
         [class*="cm-editor"],
-        [class*="editor"] {
+        [class*="editor"],
+        [class*="codemirror"] *,
+        .ProseMirror,
+        .field-wrapper,
+        .sui .field {
           min-width: 0 !important;
           width: 100% !important;
           max-width: 100% !important;
           box-sizing: border-box !important;
-          margin: 0 !important;
-          padding: 0 !important;
         }
 
-        /* 15. 编辑器工具栏正常换行，不撑爆宽度 */
-        .cm-toolbar,
+        /* 9. 工具栏/工具条强制换行，防止溢出 */
         [class*="toolbar"] {
           width: 100% !important;
           max-width: 100% !important;
@@ -189,8 +140,14 @@
           flex-wrap: wrap !important;
         }
 
-        /* 16. 文本内容区强制换行 */
-        .cm-content {
+        /* 10. 文本输入区强制换行并约束宽度 */
+        [contenteditable="true"],
+        .cm-content,
+        .cm-line {
+          min-width: 0 !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
           white-space: pre-wrap !important;
           word-wrap: break-word !important;
           word-break: break-all !important;
