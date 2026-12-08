@@ -161,6 +161,40 @@
           width: 100% !important;
           box-sizing: border-box !important;
         }
+
+        /* 13. 解除 Sveltia 多行文本框的最小宽度限制（根治撑破屏幕的元凶） */
+        :root,
+        :host {
+          --sui-textbox-multiline-min-width: 0 !important;
+        }
+
+        /* 14. 编辑器本体解除最小宽度，强制 100% 自适应父级，不额外溢出 */
+        .cm-editor,
+        [class*="cm-editor"],
+        [class*="editor"] {
+          min-width: 0 !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+
+        /* 15. 编辑器工具栏正常换行，不撑爆宽度 */
+        .cm-toolbar,
+        [class*="toolbar"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          flex-wrap: wrap !important;
+        }
+
+        /* 16. 文本内容区强制换行 */
+        .cm-content {
+          white-space: pre-wrap !important;
+          word-wrap: break-word !important;
+          word-break: break-all !important;
+        }
       }
     </style>
   </head>
