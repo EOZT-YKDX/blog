@@ -291,6 +291,10 @@ singletons:
                 name: body
                 widget: markdown
                 required: false
+              - label: "正文链接（可选，外部 Markdown 地址）"
+                name: url
+                widget: string
+                required: false
 
   # 作品页
   - name: projects
@@ -431,6 +435,10 @@ singletons:
                 name: copy
                 widget: boolean
                 default: true
+          - label: "列表脚注"
+            name: note
+            widget: string
+            required: false
 
   # 赞助页
   - name: sponsor
