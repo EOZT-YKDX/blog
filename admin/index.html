@@ -110,6 +110,40 @@
           flex-wrap: wrap !important;
           row-gap: 4px !important;
         }
+
+        /* 7. 精准打击富文本 / 代码编辑器内部容器，禁止横向溢出屏幕
+              覆盖 CodeMirror、ProseMirror 及 Svelte 动态生成的编辑区 */
+        [class*="editor"] *,
+        [class*="codemirror"] *,
+        [contenteditable="true"],
+        .cm-editor,
+        .ProseMirror {
+          min-width: 0 !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 8. 编辑器根容器：占满可用宽度，超宽内容在编辑器内部滚动，绝不撑破视口 */
+        .cm-editor,
+        .ProseMirror,
+        [contenteditable="true"] {
+          width: 100% !important;
+          overflow-x: auto !important;
+        }
+
+        /* 9. 超长文本 / 无空格链接强制换行，避免把容器一行撑宽 */
+        .ProseMirror,
+        [contenteditable="true"] {
+          overflow-wrap: break-word !important;
+          word-break: break-word !important;
+        }
+
+        /* 10. CodeMirror 单行内容允许软换行，长 URL 不再横向溢出 */
+        .cm-editor .cm-line {
+          white-space: pre-wrap !important;
+          overflow-wrap: break-word !important;
+          word-break: break-word !important;
+        }
       }
     </style>
   </head>
