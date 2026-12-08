@@ -59,8 +59,115 @@
       button[aria-label="Upload New Assets"],
       button[data-label="Upload New Assets"],
       button[aria-label="上传新资源"],
-      button[data-label="上传新资源"] {
+      button[aria-label="上传新资源"] {
         display: none !important;
+      }
+    </style>
+
+    <!-- ================================================================
+         滚动隔离：左侧编辑区 / 右侧预览区各自独立滚动，互不影响
+         ----------------------------------------------------------------
+         Sveltia CMS 的编辑器是一个 position:fixed 的全屏覆盖层，左右两个
+         面板本身已是 flex 布局。这里做三件事：
+           1) 锁定 html/body：彻底杜绝页面级大滚动条；
+           2) 由下方 JS 找到左右面板的滚动容器并打上 .scroll-pane，
+              强制各自 overflow-y:auto，互不干涉；
+           3) 追加平滑滚动 + overscroll-behavior 防止滚动穿透。
+         注意：Sveltia 自身的 scoped 样式（如 .content.svelte-xxxx）特异性
+         更高，因此这里统一用 !important 覆盖。
+         ================================================================ -->
+    <style>
+      html,
+      body {
+        height: 100% !important;
+        overflow: hidden !important;
+      }
+
+      .scroll-pane {
+        /* 关键：允许 flex 子项收缩，否则内容会把面板撑高、破坏独立滚动 */
+        min-height: 0 !important;
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scroll-behavior: smooth !important;
+        overscroll-behavior: contain !important;
+        -webkit-overflow-scrolling: touch;
+      }
+    </style>
+
+    <!-- ================================================================
+         移动端响应式修复（仅宽度 < 768px 生效，不影响桌面端）
+         ----------------------------------------------------------------
+         问题 1：「全部展开 / 全部折叠」等操作按钮在窄屏仍强制同一行，
+                导致文字被截断 / 重叠。
+         问题 2：标题、描述等 input/textarea 右缘超出手机屏幕，无法完整编辑。
+         说明：Sveltia CMS 由 @sveltia/ui 动态渲染，按钮携带 aria-label /
+               title 属性，类名带 .svelte-xxxx 作用域后缀，因此用属性选择器
+               精准匹配并统一 !important 覆盖。全部规则包在 @media 内。
+         ================================================================ -->
+    <style>
+      @media (max-width: 768px) {
+        /* ---------- 修复 1：操作按钮拥挤 ---------- */
+
+        /* 缩小「展开/折叠」等操作按钮字号与内边距，避免文字被截断 */
+        button[aria-label*="展开"],
+        button[aria-label*="折叠"],
+        button[title*="展开"],
+        button[title*="折叠"],
+        button[aria-label*="Expand"],
+        button[aria-label*="Collapse"],
+        button[title*="Expand"],
+        button[title*="Collapse"] {
+          font-size: 12px !important;
+          padding: 4px 8px !important;
+          white-space: nowrap !important;
+          flex: 0 0 auto !important;
+        }
+
+        /* 让这些按钮所在的工具栏容器允许换行（:has 向上定位父容器） */
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="展开"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="折叠"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="展开"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="折叠"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="Expand"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="Collapse"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="Expand"]),
+        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="Collapse"]) {
+          flex-wrap: wrap !important;
+          row-gap: 4px !important;
+          column-gap: 4px !important;
+        }
+
+        /* ---------- 修复 2：输入框 / 文本域溢出屏幕 ---------- */
+
+        input[type="text"],
+        input[type="email"],
+        input[type="url"],
+        input[type="number"],
+        input[type="search"],
+        input[type="tel"],
+        input[type="password"],
+        input[type="datetime-local"],
+        input[type="date"],
+        input[type="time"],
+        input:not([type]),
+        textarea,
+        .cms-editor,
+        [class*="editor"] input,
+        [class*="editor"] textarea {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          min-width: 0 !important;
+        }
+
+        /* 让输入框的各级父容器允许收缩，否则 width:100% 仍会被内容撑破 */
+        [class*="editor"],
+        [class*="field"],
+        [class*="control"],
+        [class*="widget"] {
+          min-width: 0 !important;
+        }
       }
     </style>
   </head>
@@ -80,6 +187,102 @@
         icon: 'folder',
         url: 'https://fileassets.us.ci/dashboard',
       });
+    </script>
+
+    <!-- 滚动隔离脚本：定位左右面板的滚动容器并打上 .scroll-pane -->
+    <script>
+      (function () {
+        'use strict';
+
+        var MARK = 'scroll-pane';
+        var handled = new WeakSet();
+
+        /* 是否为「垂直可滚动」容器 */
+        function isScrollY(el) {
+          if (!el || el.nodeType !== 1) return false;
+          var oy = getComputedStyle(el).overflowY;
+          return oy === 'auto' || oy === 'scroll';
+        }
+
+        /* 收集 root 内所有「顶层」垂直滚动容器（排除字段内部嵌套的滚动区） */
+        function topLevelScrollers(root) {
+          var all = Array.prototype.filter.call(root.querySelectorAll('*'), isScrollY);
+          if (isScrollY(root)) all.unshift(root);
+          return all.filter(function (el) {
+            return !all.some(function (other) {
+              return other !== el && other.contains(el);
+            });
+          });
+        }
+
+        /* 向上查找 Sveltia 编辑器的固定覆盖层（position: fixed） */
+        function findOverlay(anchor) {
+          var node = anchor;
+          while (node && node !== document.documentElement) {
+            if (getComputedStyle(node).position === 'fixed') return node;
+            node = node.parentElement;
+          }
+          return null;
+        }
+
+        function mark(list) {
+          list.forEach(function (el) {
+            if (!handled.has(el)) {
+              el.classList.add(MARK);
+              handled.add(el);
+            }
+          });
+        }
+
+        function apply() {
+          var handle = document.querySelector('.sui.resizable-handle');
+          var previewDoc = document.querySelector('[role="document"]');
+          var previewFrame = document.querySelector('iframe[title]');
+
+          if (handle) {
+            /* 双栏模式：从分隔手柄向上找到「同时包含编辑区 + 预览区」的面板组，
+               精确拿到这两个滚动容器，不触碰右侧的侧栏 */
+            var node = handle.parentElement;
+            while (node && node !== document.documentElement) {
+              var scrollers = topLevelScrollers(node);
+              if (scrollers.length >= 2) {
+                mark(scrollers);
+                break;
+              }
+              node = node.parentElement;
+            }
+            return;
+          }
+
+          /* 单栏模式：只处理预览（或编辑）面板自己的滚动容器 */
+          var anchor = previewDoc || previewFrame;
+          if (anchor) {
+            var overlay = findOverlay(anchor);
+            if (overlay) mark(topLevelScrollers(overlay));
+          }
+        }
+
+        function safeApply() {
+          try {
+            apply();
+          } catch (e) {
+            /* 忽略单次失败，等待下一次重试 */
+          }
+        }
+
+        safeApply();
+        window.addEventListener('load', safeApply);
+
+        /* Sveltia 是动态渲染的，用 MutationObserver 持续监听，节点出现即处理 */
+        if (window.MutationObserver) {
+          new MutationObserver(safeApply).observe(document.documentElement, {
+            childList: true,
+            subtree: true,
+          });
+        } else {
+          setInterval(safeApply, 1000);
+        }
+      })();
     </script>
   </body>
 </html>
