@@ -64,193 +64,51 @@
       }
     </style>
 
-    <!-- ================================================================
-         移动端响应式修复（仅宽度 < 768px 生效，不影响桌面端）
-         ----------------------------------------------------------------
-         问题 1：「全部展开 / 全部折叠」等操作按钮在窄屏仍强制同一行，
-                导致文字被截断 / 重叠。
-         问题 2：标题、描述等 input/textarea 右缘超出手机屏幕，无法完整编辑。
-         说明：Sveltia CMS 由 @sveltia/ui 动态渲染，按钮携带 aria-label /
-               title 属性，类名带 .svelte-xxxx 作用域后缀，因此用属性选择器
-               精准匹配并统一 !important 覆盖。全部规则包在 @media 内。
-         ================================================================ -->
     <style>
       @media (max-width: 768px) {
-        /* ---------- 修复 1：操作按钮拥挤 ---------- */
-
-        /* 缩小「展开/折叠」等操作按钮字号与内边距，避免文字被截断 */
-        button[aria-label*="展开"],
-        button[aria-label*="折叠"],
-        button[title*="展开"],
-        button[title*="折叠"],
-        button[aria-label*="Expand"],
-        button[aria-label*="Collapse"],
-        button[title*="Expand"],
-        button[title*="Collapse"] {
-          font-size: 12px !important;
-          padding: 4px 8px !important;
-          white-space: nowrap !important;
-          flex: 0 0 auto !important;
-        }
-
-        /* 让这些按钮所在的工具栏容器允许换行（:has 向上定位父容器） */
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="展开"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="折叠"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="展开"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="折叠"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="Expand"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[aria-label*="Collapse"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="Expand"]),
-        :is(div, nav, section, header, [class*="toolbar"], [class*="actions"], [class*="menu"]):has(button[title*="Collapse"]) {
-          flex-wrap: wrap !important;
-          row-gap: 4px !important;
-          column-gap: 4px !important;
-        }
-
-        /* ---------- 修复 2：输入框 / 文本域溢出屏幕 ---------- */
-
-        input[type="text"],
-        input[type="email"],
-        input[type="url"],
-        input[type="number"],
-        input[type="search"],
-        input[type="tel"],
-        input[type="password"],
-        input[type="datetime-local"],
-        input[type="date"],
-        input[type="time"],
-        input:not([type]),
-        textarea,
-        .cms-editor,
-        [class*="editor"] input,
-        [class*="editor"] textarea {
-          width: 100% !important;
-          max-width: 100% !important;
-          box-sizing: border-box !important;
-          min-width: 0 !important;
-        }
-
-        /* 让输入框的各级父容器允许收缩，否则 width:100% 仍会被内容撑破 */
-        [class*="editor"],
-        [class*="field"],
-        [class*="control"],
-        [class*="widget"] {
-          min-width: 0 !important;
-        }
-      }
-    </style>
-
-    <!-- ================================================================
-         紧急修复：移动端左右编辑 / 预览分屏错位（仅宽度 < 768px 生效）
-         ----------------------------------------------------------------
-         问题：手机端 Sveltia CMS 的分屏视图仍强制左右并排，左侧编辑区
-               被挤压到几乎不可见，右侧预览区溢出屏幕右缘。
-         方案：用 CSS 把分屏容器强制改为上下堆叠，并重置所有主容器的
-               宽度，杜绝横向溢出。Sveltia CMS 由 @sveltia/ui 动态渲染，
-               分隔手柄带 resizable-handle 类，是定位分屏容器的稳定锚点，
-               配合 :has() 命中其父容器，无需等待初始化、也无需 JS。
-         ================================================================ -->
-    <style>
-      @media (max-width: 768px) {
-        /* 1. 强制分屏容器（分隔手柄的直接父容器）改为上下堆叠 */
-        :is(div, section, main, aside):has(> [class*="resizable-handle"]),
-        :is(div, section, main, aside):has(> [class*="resize-handle"]),
-        :is(div, section, main, aside):has(> [class*="splitter"]) {
+        /* 1. 强制分屏容器纵向堆叠，并占满剩余高度 */
+        .pane-wrapper {
+          display: flex !important;
           flex-direction: column !important;
+          height: 100% !important;
+          overflow: hidden !important;
         }
 
-        /* 2. 分屏容器的直接子面板（编辑区 / 预览区）：满宽、可收缩、不溢出 */
-        :is(div, section, main, aside):has(> [class*="resizable-handle"]) > *,
-        :is(div, section, main, aside):has(> [class*="resize-handle"]) > *,
-        :is(div, section, main, aside):has(> [class*="splitter"]) > * {
+        /* 2. 面板占满全宽 */
+        .pane-wrapper > .pane {
           width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          min-height: 0 !important;
-          box-sizing: border-box !important;
+          min-width: 100% !important;
+          max-width: 100vw !important;
+          flex: 1 !important;
+          height: 100% !important;
+          overflow: hidden !important;
         }
 
-        /* 3. 隐藏竖向分隔手柄（上下堆叠后不再需要拖拽分栏） */
-        [class*="resizable-handle"],
-        [class*="resize-handle"],
-        [class*="splitter"] {
+        /* 3. 手机端直接隐藏第二个面板（右侧预览），让编辑区独享屏幕 */
+        .pane-wrapper > .pane:nth-child(2) {
           display: none !important;
         }
 
-        /* 4. 预览 iframe 满宽，不超出屏幕右缘 */
-        iframe[title] {
-          width: 100% !important;
-          max-width: 100% !important;
-          box-sizing: border-box !important;
-        }
-
-        /* 5. 兜底：所有主容器 / 编辑区 / 预览区容器，限制不横向溢出 */
-        main,
-        [class*="contents"],
-        [class*="content-area"],
-        [class*="workspace"],
-        [class*="editor"],
-        [class*="preview"],
-        [class*="pane"] {
-          max-width: 100% !important;
-          min-width: 0 !important;
-          box-sizing: border-box !important;
-        }
-      }
-    </style>
-
-    <style>
-      @media (max-width: 768px) {
-        /* 1. 彻底解除页面的高度锁定，恢复自然滚动 */
-        html, body, 
-        [class*="app-shell"], 
-        [class*="outer"], 
-        [class*="main"], 
-        [class*="page-root"], 
-        [class*="content-editor"], 
-        [class*="body"] {
-          height: auto !important;
-          min-height: 100vh !important;
+        /* 4. 修复左侧编辑区内部滚动 */
+        /* Sveltia CMS 的左侧表单实际滚动容器是 #first-pane-body */
+        #first-pane-body {
           overflow-y: auto !important;
-          overflow-x: hidden !important;
+          height: calc(100vh - 112px) !important; /* 减去顶部保存栏和底部导航栏的高度 */
+          padding-bottom: 32px !important; /* 留出底部呼吸空间 */
         }
 
-        /* 2. 强制主容器不要产生横向溢出 */
-        [class*="app-shell"], 
-        [class*="content-editor"], 
-        [class*="pane-wrapper"] {
-          width: 100% !important;
-          max-width: 100vw !important;
-          min-width: 0 !important;
-          box-sizing: border-box !important;
-        }
-
-        /* 3. 修复左右分屏（编辑 vs 预览）强制改为上下堆叠 */
-        [class*="pane-wrapper"] {
-          display: flex !important;
-          flex-direction: column !important;
-          gap: 16px !important;
-          padding: 0 12px !important; /* 增加一点边距，防贴边 */
-        }
-
-        /* 4. 恢复左侧编辑区和右侧预览区的正常宽度 */
-        [class*="pane-wrapper"] > [class*="pane"] {
-          width: 100% !important;
-          min-width: 100% !important;
-          flex: none !important;
-          padding: 0 !important;
-        }
-
-        /* 5. 强制输入框不溢出 */
-        input, textarea, select, [class*="text-input"] {
+        /* 5. 强制所有输入框宽度自适应，防止撑破屏幕 */
+        input, textarea, select, .sui .text-input {
           width: 100% !important;
           max-width: 100% !important;
           box-sizing: border-box !important;
+          min-width: 0 !important;
         }
-        
-        /* 隐藏可能因为拉伸产生的顶部/底部多余分割线 */
-        [class*="header"] {
-          border-right: none !important;
+
+        /* 6. 让工具栏操作按钮允许换行，防止拥挤 */
+        .sui.toolbar .inner {
+          flex-wrap: wrap !important;
+          row-gap: 4px !important;
         }
       }
     </style>
