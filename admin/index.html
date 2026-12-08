@@ -144,6 +144,19 @@
           overflow-wrap: break-word !important;
           word-break: break-word !important;
         }
+
+        /* 11. 编辑器外层容器收窄并居中：左右各 16px 留白与上方字段对齐，不超出屏幕 */
+        [class*="editor-wrapper"],
+        [class*="field-wrapper"] > div,
+        [class*="pane"] > div {
+          width: 100% !important;
+          max-width: 100vw !important;
+          box-sizing: border-box !important;
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+          margin-left: auto !important;
+          margin-right: auto !important;
+        }
       }
     </style>
   </head>
