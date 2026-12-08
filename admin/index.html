@@ -139,6 +139,65 @@
         }
       }
     </style>
+
+    <!-- ================================================================
+         紧急修复：移动端左右编辑 / 预览分屏错位（仅宽度 < 768px 生效）
+         ----------------------------------------------------------------
+         问题：手机端 Sveltia CMS 的分屏视图仍强制左右并排，左侧编辑区
+               被挤压到几乎不可见，右侧预览区溢出屏幕右缘。
+         方案：用 CSS 把分屏容器强制改为上下堆叠，并重置所有主容器的
+               宽度，杜绝横向溢出。Sveltia CMS 由 @sveltia/ui 动态渲染，
+               分隔手柄带 resizable-handle 类，是定位分屏容器的稳定锚点，
+               配合 :has() 命中其父容器，无需等待初始化、也无需 JS。
+         ================================================================ -->
+    <style>
+      @media (max-width: 768px) {
+        /* 1. 强制分屏容器（分隔手柄的直接父容器）改为上下堆叠 */
+        :is(div, section, main, aside):has(> [class*="resizable-handle"]),
+        :is(div, section, main, aside):has(> [class*="resize-handle"]),
+        :is(div, section, main, aside):has(> [class*="splitter"]) {
+          flex-direction: column !important;
+        }
+
+        /* 2. 分屏容器的直接子面板（编辑区 / 预览区）：满宽、可收缩、不溢出 */
+        :is(div, section, main, aside):has(> [class*="resizable-handle"]) > *,
+        :is(div, section, main, aside):has(> [class*="resize-handle"]) > *,
+        :is(div, section, main, aside):has(> [class*="splitter"]) > * {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 0 !important;
+          min-height: 0 !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 3. 隐藏竖向分隔手柄（上下堆叠后不再需要拖拽分栏） */
+        [class*="resizable-handle"],
+        [class*="resize-handle"],
+        [class*="splitter"] {
+          display: none !important;
+        }
+
+        /* 4. 预览 iframe 满宽，不超出屏幕右缘 */
+        iframe[title] {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 5. 兜底：所有主容器 / 编辑区 / 预览区容器，限制不横向溢出 */
+        main,
+        [class*="contents"],
+        [class*="content-area"],
+        [class*="workspace"],
+        [class*="editor"],
+        [class*="preview"],
+        [class*="pane"] {
+          max-width: 100% !important;
+          min-width: 0 !important;
+          box-sizing: border-box !important;
+        }
+      }
+    </style>
   </head>
   <body>
     <script data-cfasync="false" src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
