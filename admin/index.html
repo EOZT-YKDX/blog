@@ -214,6 +214,42 @@
           word-wrap: break-word !important;
           word-break: break-all !important;
         }
+
+        /* 17. 地毯式清零：markdown 字段下所有包裹层的左右 margin/padding 全部废掉 */
+        section[data-field-type="markdown"] .field-wrapper,
+        section[data-field-type="markdown"] .field-wrapper > div,
+        section[data-field-type="markdown"] .wrapper,
+        section[data-field-type="markdown"] .sui.text-editor {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+          box-sizing: border-box !important;
+          border: none !important;
+        }
+
+        /* 18. 输入区撑满，仅保留合理的内部文字留白 */
+        section[data-field-type="markdown"] .lexical-root,
+        section[data-field-type="markdown"] [contenteditable="true"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 !important;
+          padding: 16px !important;
+          box-sizing: border-box !important;
+          white-space: pre-wrap !important;
+          word-wrap: break-word !important;
+        }
+
+        /* 19. 工具栏完全撑满，不留死角 */
+        section[data-field-type="markdown"] [class*="toolbar"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          padding-left: 8px !important;
+          padding-right: 8px !important;
+          box-sizing: border-box !important;
+        }
       }
     </style>
   </head>
