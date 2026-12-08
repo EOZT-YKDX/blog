@@ -260,12 +260,12 @@ singletons:
             widget: list
             fields:
               # 批注 1：Sveltia 中 date 字段类型已废弃，改用 datetime + type: date（原生日期选择器）
-              # format 用 Luxon 令牌（小写 yyyy/MM/dd），存入仍为 2026/12/07；前端按 "/" 解析，勿改成 -
+              # format 用 moment.js 令牌（大写 YYYY/MM/DD），存入为 2026/12/08；前端按 "/" 解析，勿改成 -
               - label: "日期"
                 name: date
                 widget: datetime
                 type: date
-                format: yyyy/MM/dd
+                format: YYYY/MM/DD
                 picker_utc: false
               # 批注 2：标题/描述改为多行文本域，输入长句不挤在一行
               - label: "标题"

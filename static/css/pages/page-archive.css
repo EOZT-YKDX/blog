@@ -94,11 +94,12 @@
     /* 不再是 <a>，用指针提示可点击 */
     cursor: pointer;
 
-    /* 平滑过渡背景、边框与阴影 */
+    /* 平滑过渡：悬浮位移、阴影与边框；背景色沿用抽屉展开时长保持一致 */
     transition:
         background-color var(--duration-drawer) var(--ease),
-        border-color var(--duration-drawer) var(--ease),
-        box-shadow var(--duration-drawer) var(--ease);
+        transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1),
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
 }
 
 /* 左卡靠外（靠左），右卡靠外（靠右），内侧 40px 留给虚线与圆点 */
@@ -110,16 +111,22 @@
     margin-left: auto;
 }
 
-/* 悬停：轻微提亮，提示可点击 */
+/* 悬停：轻微上浮 + 提亮背景/边框 + 阴影加深，提示可点击 */
 .timeline-card:hover {
     background-color: var(--color-surface-lift);
     border-color: var(--color-hairline-strong);
+
+    transform: translateY(-4px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
 
-/* 展开态：提亮背景 + 明显边框 + 阴影，从布局中凸出 */
+/* 展开态：提亮背景 + 明显边框 + 阴影，从布局中凸出；
+   取消悬浮上浮（translateY(0)），避免展开卡片悬在半空 */
 .timeline-card.expanded {
     background-color: var(--color-surface-lift);
     border-color: var(--color-hairline-strong);
+
+    transform: translateY(0);
 
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
@@ -147,24 +154,71 @@
     width: 40px;
 }
 
-/* ---------- 中轴圆点：精确压在中轴线上 ---------- */
+/* ---------- 中轴圆点：精确压在中轴线上，带呼吸光效 ---------- */
 .timeline-dot {
     position: absolute;
     top: var(--timeline-node-top);
     left: 50%;
-    /* -50% Y 让 top 指向圆心，使圆心与虚线（height:0 的 border-top）精确重合 */
+    /* -50% Y 让 top 指向圆心，使圆心与虚线（height:0 的 border-top）精确重合；
+       注意：pulse-dot 关键帧里保留了同样的 translate，避免缩放时圆心偏移 */
     transform: translate(-50%, -50%);
 
     width: 10px;
     height: 10px;
     border-radius: 50%;
 
+    /* 主题强调色（亮黄），作为时间线的视觉焦点 */
     background-color: var(--color-signal);
 
-    /* 背景色描边，干净地打断背后的轴线 */
-    box-shadow: 0 0 0 3px var(--color-canvas);
+    /* 第一层：背景色描边，干净地打断背后的轴线；
+       第二层：微弱常驻光晕（颜色为 --color-signal #edff66 的 RGB） */
+    box-shadow:
+        0 0 0 3px var(--color-canvas),
+        0 0 8px 2px rgba(237, 255, 102, 0.25);
 
     z-index: 2;
+
+    /* 呼吸光效：约 2s 无限循环，缓入缓出 */
+    animation: pulse-dot 2s var(--ease-pulse) infinite;
+}
+
+/* 呼吸光效：scale 轻微放大 + 光晕向外扩散至消失。
+   关键帧必须保留 translate(-50%, -50%)，否则会覆盖掉定位用的 transform */
+@keyframes pulse-dot {
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow:
+            0 0 0 3px var(--color-canvas),
+            0 0 0 0 rgba(237, 255, 102, 0.4);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.1);
+        box-shadow:
+            0 0 0 3px var(--color-canvas),
+            0 0 0 6px rgba(237, 255, 102, 0);
+    }
+}
+
+/* 悬停联动：鼠标悬停在对应卡片上时，停止呼吸并让圆点常亮、略微放大。
+   用 animation: none 而非 animation-play-state: paused，因为暂停中的动画
+   仍会覆盖 transform/box-shadow 的普通声明，无法切换到常亮状态 */
+.timeline-card:hover ~ .timeline-dot {
+    animation: none;
+
+    transform: translate(-50%, -50%) scale(1.15);
+
+    box-shadow:
+        0 0 0 3px var(--color-canvas),
+        0 0 10px 3px rgba(237, 255, 102, 0.6);
+}
+
+/* 尊重系统减弱动效偏好：关闭呼吸动画，圆点保持静态常亮 */
+@media (prefers-reduced-motion: reduce) {
+    .timeline-dot {
+        animation: none;
+    }
 }
 
 /* ---------- 卡片头部 ---------- */
