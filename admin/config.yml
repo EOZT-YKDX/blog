@@ -10,6 +10,9 @@ backend:
   base_url: https://cms-api.ykdx.us.ci
   auth_type: additions
 
+# 站点线上地址：与各单例的 preview_path 组合生成「在在线站点查看」的绝对链接
+site_url: https://ykdx.us.ci
+
 # 媒体文件：后台通过图片控件上传后，会保存到仓库的 static/uploads 下，
 # 对应站点访问路径 /static/uploads（Cloudflare Pages 以仓库根目录为站点根目录）。
 media_folder: static/uploads
@@ -70,6 +73,7 @@ singletons:
   - name: site
     label: "站点设置"
     file: data/site.json
+    preview_path: /
     fields:
       - label: "站点"
         name: site
@@ -99,6 +103,7 @@ singletons:
   - name: home
     label: "首页内容"
     file: data/index.json
+    preview_path: /
     fields:
       - label: "首屏"
         name: hero
@@ -160,6 +165,7 @@ singletons:
   - name: about
     label: "关于页内容"
     file: data/about.json
+    preview_path: /about
     fields:
       - label: "页首"
         name: about
@@ -284,6 +290,7 @@ singletons:
   - name: projects
     label: "作品页内容"
     file: data/projects.json
+    preview_path: /projects
     fields:
       - label: "页首"
         name: projects
@@ -336,6 +343,7 @@ singletons:
   - name: album
     label: "相册页内容"
     file: data/album.json
+    preview_path: /album
     fields:
       - label: "页首"
         name: album
@@ -373,6 +381,7 @@ singletons:
   - name: contact
     label: "联系页内容"
     file: data/contact.json
+    preview_path: /contact
     fields:
       - label: "页首"
         name: contact
@@ -418,6 +427,7 @@ singletons:
   - name: sponsor
     label: "赞助页内容"
     file: data/sponsor.json
+    preview_path: /sponsor
     fields:
       - label: "页首"
         name: sponsor
