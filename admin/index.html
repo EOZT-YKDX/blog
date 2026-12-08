@@ -144,6 +144,23 @@
           overflow-wrap: break-word !important;
           word-break: break-word !important;
         }
+
+        /* 11. 精准定位正文编辑器容器，仅收窄编辑器宽度，不触碰其他字段 */
+        .cm-editor,
+        [class*="editor"] {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
+
+        /* 12. 仅对包含正文编辑器的字段加左右 16px 留白，与上方字段对齐 */
+        .sui .field:has(.cm-editor) > div,
+        .sui .field:has([class*="editor"]) > div {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+        }
       }
     </style>
   </head>
