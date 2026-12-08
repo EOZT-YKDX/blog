@@ -144,6 +144,25 @@
           overflow-wrap: break-word !important;
           word-break: break-word !important;
         }
+
+        /* 11. 限制包含编辑器的父级容器宽度，与上方「正文」标题左对齐、不溢出卡片 */
+        [class*="field-wrapper"],
+        [class*="editor-wrapper"],
+        .sui .field > div {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+        }
+
+        /* 12. 字段控件去掉左右外边距，避免编辑器相对标题产生错位 */
+        [class*="field-wrapper"] > *,
+        [class*="editor-wrapper"] > * {
+          max-width: 100% !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+        }
       }
     </style>
   </head>
