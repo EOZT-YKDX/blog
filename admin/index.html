@@ -250,6 +250,37 @@
           padding-right: 8px !important;
           box-sizing: border-box !important;
         }
+
+        /* 20. 重置正文编辑器内部的工具栏布局 */
+        section[data-field-type="markdown"] [class*="toolbar"] {
+          padding: 4px 8px !important;
+          flex-wrap: wrap !important;
+          justify-content: flex-start !important;
+          row-gap: 8px !important;
+        }
+
+        /* 21. 修复内部包裹层，消除 1 号框的奇怪留白 */
+        section[data-field-type="markdown"] [class*="toolbar"] .inner {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          align-items: center !important;
+          gap: 4px !important;
+          width: 100% !important;
+        }
+
+        /* 22. 隐藏多余的分割线和弹簧占位符 */
+        section[data-field-type="markdown"] [class*="toolbar"] [role="separator"] {
+          display: none !important;
+        }
+        section[data-field-type="markdown"] [class*="toolbar"] .sui.spacer {
+          display: none !important;
+        }
+
+        /* 23. 把 Markdown 切换按钮推到最右侧 */
+        section[data-field-type="markdown"] [class*="toolbar"] button[aria-label*="Markdown"],
+        section[data-field-type="markdown"] [class*="toolbar"] button:last-child {
+          margin-left: auto !important;
+        }
       }
     </style>
   </head>
