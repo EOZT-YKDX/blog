@@ -35,6 +35,15 @@ function validEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+// 写入侧净化：去除 NUL 与除 \n \r \t 外的控制字符、HTML 标签（保守匹配，保留 "a < b" 这类普通文本）。
+// 渲染端已用 textContent 兜底，此处再净化一道，避免将来任何 innerHTML 渲染路径被注入。
+function sanitizeText(value) {
+    return String(value == null ? "" : value)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+        .replace(/<[a-zA-Z/!][^>]*>/g, "")
+        .trim();
+}
+
 // 服务端独立校验 Turnstile，不信任前端是否展示验证框
 // 契约：success === true + action 匹配 + hostname 在白名单内
 function expectedHostnames(env) {
@@ -125,10 +134,10 @@ export async function onRequestPost({ request, env }) {
         return json({ ok: false, error: "请求格式错误" }, 400);
     }
 
-    const nickname = String(body.nickname || "").trim();
-    const email = String(body.email || "").trim();
-    const website = String(body.website || "").trim();
-    const content = String(body.content || "").trim();
+    const nickname = sanitizeText(body.nickname);
+    const email = sanitizeText(body.email);
+    const website = sanitizeText(body.website);
+    const content = sanitizeText(body.content);
     const honeypot = String(body.website2 || "").trim();
     const token = String(body.cf_turnstile_response || "");
 
@@ -147,8 +156,8 @@ export async function onRequestPost({ request, env }) {
         return json({ ok: false, error: "邮箱格式不正确" }, 400);
     }
     if (website) {
-        if (website.length > 200 || !/^https?:\/\//i.test(website)) {
-            return json({ ok: false, error: "网站地址需以 http:// 或 https:// 开头" }, 400);
+        if (website.length > 200 || !/^https?:\/\/\S+$/i.test(website)) {
+            return json({ ok: false, error: "网站地址需以 http:// 或 https:// 开头，且不含空格" }, 400);
         }
     }
 

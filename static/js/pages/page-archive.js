@@ -80,7 +80,15 @@
 
         // 解析可能因异常输入抛错：捕获后打印错误并降级，避免正文区白屏
         try {
-            return window.marked.parse(text, { headerIds: false, mangle: false });
+            var html = window.marked.parse(text, { headerIds: false, mangle: false });
+
+            // marked 默认透传原始 HTML，写入 innerHTML 前必须净化；
+            // DOMPurify 缺失时绝不直接把未净化 HTML 注入，降级为转义文本
+            if (window.DOMPurify && typeof window.DOMPurify.sanitize === "function") {
+                return window.DOMPurify.sanitize(html);
+            }
+            console.warn("[archive] DOMPurify 未加载，正文降级为纯文本渲染");
+            return escapeFallback(text);
         } catch (err) {
             console.error("[archive] Markdown 解析失败：", err);
             return escapeFallback(text);

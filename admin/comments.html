@@ -30,6 +30,16 @@
 
     <p class="admin-status" id="status" role="status"></p>
 
+    <div class="unlock-overlay" id="unlockOverlay">
+        <form class="unlock-box" id="unlockForm">
+            <p class="unlock-title">访问口令</p>
+            <p class="unlock-hint">请输入管理后台访问口令以继续</p>
+            <input type="password" id="unlockPassword" class="unlock-input" placeholder="访问口令" autocomplete="current-password">
+            <p class="unlock-error" id="unlockError"></p>
+            <button type="submit" class="admin-btn is-approve unlock-btn">解锁</button>
+        </form>
+    </div>
+
     <script src="./comments.js"></script>
 </body>
 </html>

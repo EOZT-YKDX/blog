@@ -174,3 +174,74 @@ a.comment-email:hover {
     text-align: center;
     color: #6b7080;
 }
+
+/* ========== 访问口令解锁层 ========== */
+
+.unlock-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 17, 23, 0.86);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+}
+
+.unlock-overlay.is-show {
+    display: flex;
+}
+
+.unlock-box {
+    width: 100%;
+    max-width: 360px;
+    padding: 28px 24px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    background: #171a22;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.unlock-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #f0f2f8;
+}
+
+.unlock-hint {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #8b90a0;
+}
+
+.unlock-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: #0f1117;
+    color: #e6e8ee;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.unlock-input:focus {
+    border-color: #3b82f6;
+}
+
+.unlock-error {
+    min-height: 18px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #f87171;
+}
+
+.unlock-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px 14px;
+    font-size: 14px;
+}

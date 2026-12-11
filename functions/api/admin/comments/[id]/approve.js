@@ -1,7 +1,7 @@
 /**
  * 评论审核后台：通过
  * POST /api/admin/comments/:id/approve
- * 依赖 Cloudflare Access 保护 /api/admin/*
+ * 受 /api/admin/_middleware.js 口令校验 + Cloudflare Access 双重保护
  */
 
 function json(data, status) {

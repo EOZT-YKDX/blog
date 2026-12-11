@@ -1,7 +1,7 @@
 /**
  * 评论审核后台：列表
  * GET /api/admin/comments?status=pending|approved|spam|all
- * 依赖 Cloudflare Access 保护 /api/admin/*（控制台配置，无需代码校验）
+ * 受 /api/admin/_middleware.js 口令校验 + Cloudflare Access 双重保护
  */
 
 const ALLOWED_STATUS = new Set(["pending", "approved", "spam", "all"]);

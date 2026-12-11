@@ -1,6 +1,6 @@
 /**
  * 评论审核后台逻辑
- * 依赖 Cloudflare Access 保护 /admin/* 路径
+ * 访问控制：Cloudflare Access（网络层）+ X-Admin-Password 口令（代码级兜底，/api/admin/_middleware.js）
  * 所有用户内容均通过 textContent 渲染，防止存储型 XSS
  */
 (function () {
@@ -13,6 +13,37 @@
     var statusEl = document.getElementById("status");
     var tabsEl = document.getElementById("tabs");
     var refreshBtn = document.getElementById("refreshBtn");
+
+    var unlockOverlay = document.getElementById("unlockOverlay");
+    var unlockForm = document.getElementById("unlockForm");
+    var unlockInput = document.getElementById("unlockPassword");
+    var unlockError = document.getElementById("unlockError");
+
+    // 会话内暂存访问口令（不落 localStorage，浏览器关闭即失效）
+    var PASSWORD_KEY = "ykdx_admin_password";
+
+    function getPassword() {
+        try { return sessionStorage.getItem(PASSWORD_KEY) || ""; } catch (e) { return ""; }
+    }
+    function setPassword(value) {
+        try { sessionStorage.setItem(PASSWORD_KEY, value); } catch (e) {}
+    }
+    function clearPassword() {
+        try { sessionStorage.removeItem(PASSWORD_KEY); } catch (e) {}
+    }
+    function showUnlock() {
+        unlockOverlay.classList.add("is-show");
+        if (unlockInput) unlockInput.focus();
+    }
+    function hideUnlock() {
+        unlockOverlay.classList.remove("is-show");
+        if (unlockInput) unlockInput.value = "";
+    }
+    // 所有 API 请求统一带上访问口令
+    function authHeaders() {
+        var p = getPassword();
+        return p ? { "X-Admin-Password": p } : {};
+    }
 
     function el(tag, className, text) {
         var node = document.createElement(tag);
@@ -96,15 +127,20 @@
 
     function send(path, method) {
         setStatus("处理中…", false);
-        fetch(API + path, { method: method })
+        fetch(API + path, { method: method, headers: authHeaders() })
             .then(function (response) {
                 return response.json()
                     .catch(function () { return {}; })
                     .then(function (data) {
+                        if (response.status === 401) {
+                            clearPassword();
+                            showUnlock();
+                        }
                         return { status: response.status, data: data };
                     });
             })
             .then(function (result) {
+                if (result.status === 401) return;
                 if (!result.data || result.data.ok !== true) {
                     var msg = result.data && result.data.error ? result.data.error : "HTTP " + result.status;
                     setStatus("操作失败：" + msg, true);
@@ -122,8 +158,13 @@
         setStatus("加载中…", false);
         clear(listEl);
 
-        fetch(API + "?status=" + encodeURIComponent(currentStatus), { cache: "no-store" })
+        fetch(API + "?status=" + encodeURIComponent(currentStatus), { cache: "no-store", headers: authHeaders() })
             .then(function (response) {
+                if (response.status === 401) {
+                    clearPassword();
+                    showUnlock();
+                    throw new Error("访问口令错误");
+                }
                 if (!response.ok) throw new Error("HTTP " + response.status);
                 return response.json();
             })
@@ -158,5 +199,23 @@
 
     refreshBtn.addEventListener("click", load);
 
-    load();
+    unlockForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var value = unlockInput.value.trim();
+        if (!value) {
+            unlockError.textContent = "请输入访问口令";
+            return;
+        }
+        setPassword(value);
+        unlockError.textContent = "";
+        hideUnlock();
+        load(); // 口令错误时 load() 会再次弹出解锁层
+    });
+
+    // 启动：无口令则先解锁，有口令直接拉取列表
+    if (getPassword()) {
+        load();
+    } else {
+        showUnlock();
+    }
 })();
