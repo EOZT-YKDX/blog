@@ -1,6 +1,7 @@
-# 统一文本文件的换行符：Git 提交时自动规范为 LF，检出时按各平台习惯转换。
+# 统一文本文件的换行符：提交与检出均使用 LF，杜绝 Windows 上 CRLF/LF 混用导致的假「modified」。
 # text=auto 会根据文件内容自动判断「文本 / 二进制」，二进制文件不会被转换。
-* text=auto
+# eol=lf 显式覆盖系统级 core.autocrlf，确保本地与 Cloudflare Pages（Linux）保持一致。
+* text=auto eol=lf
 
 # 图片等二进制文件明确标记，避免被误当作文本转换（避免字节被破坏）。
 *.png binary
