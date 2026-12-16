@@ -1,0 +1,5 @@
+# 夜の星 · YKDX Blog — Cloudflare Pages 重定向配置
+# 站点：https://ykdx.us.ci
+
+# 屏蔽本地构建脚本目录：路由层直接返回 404，避免 scripts/ 被公开访问
+/scripts/*  404
