@@ -7,22 +7,26 @@
     opacity: 0;
     transform: translateY(30px);
 
+    /* 错峰过渡只作用 opacity 与 transform，不触碰其它属性 */
     transition:
         opacity 0.8s cubic-bezier(0.33, 1, 0.68, 1),
         transform 0.8s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-/* 进入视口：JS 添加 .is-visible，元素上移回原位并淡入 */
-.reveal.is-visible {
-    opacity: 1;
-    transform: translateY(0);
+/* 进入视口：JS 添加 .is-visible 并打上 data-revealed="1" 后单向锁定显示。
+   !important 强制覆盖，确保已显示元素不会被任何隐藏规则（含内联 style）拉回，
+   杜绝"出现后又消失 / 回退"。值被锁定后不再变化，过渡自然不会再触发。 */
+.reveal.is-visible,
+.reveal[data-revealed="1"] {
+    opacity: 1 !important;
+    transform: none !important;
 }
 
-/* 系统开启"减少动态"：直接显示最终状态，不做位移与淡入 */
+/* 系统开启"减少动态"：直接显示最终状态，不做位移与淡入，也不施加隐藏态 */
 @media (prefers-reduced-motion: reduce) {
     .reveal {
-        opacity: 1;
-        transform: none;
+        opacity: 1 !important;
+        transform: none !important;
         transition: none;
     }
 }

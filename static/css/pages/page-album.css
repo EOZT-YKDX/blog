@@ -68,9 +68,15 @@
 }
 
 .album-cover-image {
+    /* 布局：块级消除内联基线间隙，宽高铺满封面容器 */
+    display: block;
+
     /* 大小 */
     width: 100%;
     height: 100%;
+
+    /* 稳定尺寸兜底：与封面同比例，防止旧 WebView 下 height:100% 解析失败导致塌陷 */
+    aspect-ratio: 4 / 3;
 
     /* 填充方式 */
     object-fit: cover;
@@ -258,7 +264,8 @@
 }
 
 .album-photo {
-    /* 布局 */
+    /* 布局：容器自身锁定 4:3，图片懒加载完成前也占稳高度，避免布局跳动 */
+    aspect-ratio: 4 / 3;
     overflow: hidden;
 
     /* 装饰 */

@@ -430,7 +430,9 @@
     // 内容渲染完成、加载层仍在遮盖时执行，避免闪烁
     if (typeof window.__pageLoaderOnFinish === "function") {
         window.__pageLoaderOnFinish(function () {
-            bindRevealOnScroll(document.body.dataset.page ? ".page-block" : ".project-card");
+            // 仅处理 .project-card（首页/项目页卡片）；.page-block 等区块已由 reveal.js 统一负责，
+            // 避免同一元素被两套淡入系统重复绑定导致闪现/空白
+            bindRevealOnScroll(".project-card");
             bindSpotlight(".project-card");
         });
     }
