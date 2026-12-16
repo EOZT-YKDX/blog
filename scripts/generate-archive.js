@@ -3,9 +3,9 @@
  * 扫描本地 Markdown 文章，生成 data/archive.json 索引，供归档页前端读取。
  *
  * 用法：
- *   node generate-archive.js
+ *   node scripts/generate-archive.js
  * 或配置到 package.json：
- *   "scripts": { "generate:archive": "node generate-archive.js" }
+ *   "scripts": { "generate:archive": "node scripts/generate-archive.js" }
  *   然后 npm run generate:archive
  *
  * 说明：
@@ -25,11 +25,11 @@ const path = require("path");
 
 // ========== 配置（按需修改） ==========
 const CONFIG = {
-    // Markdown 文章目录（相对本脚本所在目录，即仓库根）
-    postsDir: "content/posts",
+    // Markdown 文章目录（相对本脚本所在目录 scripts/，上跳一级回到仓库根）
+    postsDir: "../content/posts",
 
-    // 输出的 JSON 路径（相对仓库根，需与前端 fetch 的地址一致）
-    outputPath: "data/archive.json",
+    // 输出的 JSON 路径（相对本脚本所在目录，上跳一级回到仓库根，需与前端 fetch 的地址一致）
+    outputPath: "../data/archive.json",
 
     // 简述兜底：Frontmatter 无描述时，截取正文前多少个字符
     excerptLength: 50,
