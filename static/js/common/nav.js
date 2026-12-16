@@ -347,62 +347,6 @@
         window.addEventListener("scroll", onScroll, { passive: true });
     }
 
-    // 淡入上移：默认可见，脚本只给还没进入视口的元素加隐藏态，进入视口后播放一次
-    function bindRevealOnScroll(selector) {
-        if (typeof IntersectionObserver === "undefined") return;
-
-        const duration = 800;
-        const distance = 30;
-        const trigger = 40;
-        const ease = "cubic-bezier(0.4, 0, 0.2, 1)";
-
-        const pending = [];
-
-        Array.prototype.slice.call(document.querySelectorAll(selector)).forEach(function (item) {
-            const rect = item.getBoundingClientRect();
-
-            // 已经进入视口或已经滑过的元素直接保持可见
-            if (rect.top <= window.innerHeight + trigger) return;
-
-            item.style.transition =
-                "opacity " + duration + "ms " + ease +
-                ", transform " + duration + "ms " + ease;
-            item.style.opacity = "0";
-            item.style.transform = "translateY(" + distance + "px)";
-            pending.push(item);
-        });
-
-        if (pending.length === 0) return;
-
-        function reveal(item) {
-            item.style.opacity = "1";
-            item.style.transform = "translateY(0)";
-
-            // 播完一次后清掉内联样式，避免压住卡片的 :hover 位移
-            window.setTimeout(function () {
-                item.style.opacity = "";
-                item.style.transform = "";
-                item.style.transition = "";
-            }, duration + 100);
-        }
-
-        const observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                // 正常进入触发区，或快速滚动已经滑过头，都直接显示
-                if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
-                    reveal(entry.target);
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            rootMargin: "0px 0px " + trigger + "px 0px"
-        });
-
-        pending.forEach(function (item) {
-            observer.observe(item);
-        });
-    }
-
     // 聚光灯卡片：仅桌面端且未开启减少动态时启用，光斑中心跟随鼠标移动
     function bindSpotlight(selector) {
         // 非桌面端（触屏或非精确指针）不启用，避免移动端出现悬停光斑
@@ -430,9 +374,7 @@
     // 内容渲染完成、加载层仍在遮盖时执行，避免闪烁
     if (typeof window.__pageLoaderOnFinish === "function") {
         window.__pageLoaderOnFinish(function () {
-            // 仅处理 .project-card（首页/项目页卡片）；.page-block 等区块已由 reveal.js 统一负责，
-            // 避免同一元素被两套淡入系统重复绑定导致闪现/空白
-            bindRevealOnScroll(".project-card");
+            // 卡片淡入上移已由全站唯一 reveal.js 统一负责，这里只保留光斑跟随
             bindSpotlight(".project-card");
         });
     }

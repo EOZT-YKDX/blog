@@ -1,32 +1,36 @@
-/* ========== 淡入上移（滚动进入视口时触发） ========== */
-/* 参数：时长 800ms，上移 30px，缓动 cubic-bezier(0.33, 1, 0.68, 1)
-   渐进增强：.reveal 隐藏态只由 reveal.js 施加；脚本未执行或出错时，
-   元素没有 .reveal 类，内容始终保持可见。 */
+/* ========== 全站唯一 Reveal 控制器（错峰淡入上移 / 双向显隐） ==========
+   统一标记：
+     .reveal-item                        —— 参与淡入上移的元素（由 reveal.js 施加）
+     data-reveal-state="hidden|visible"  —— 状态源（由 reveal.js 施加）
+     .is-reveal-visible                  —— visible 时的语义类
+     --reveal-delay                      —— 进场错峰延迟（由 reveal.js 写入）
+   渐进增强：隐藏态只由 reveal.js 施加；脚本未执行或出错时元素没有
+   .reveal-item，内容始终保持可见。 */
 
-.reveal {
+/* 参与淡入上移的元素：默认隐藏态，上移 24px。
+   选择器带 [data-reveal-state]（优先级 0,2,0），压过后加载的卡片自身
+   transition（.album-card/.project-card 等的 border/background/transform），
+   确保淡入/退场的 opacity 与 translateY 过渡不被静默覆盖。 */
+.reveal-item[data-reveal-state] {
     opacity: 0;
-    transform: translateY(30px);
-
-    /* 错峰过渡只作用 opacity 与 transform，不触碰其它属性 */
-    transition:
-        opacity 0.8s cubic-bezier(0.33, 1, 0.68, 1),
-        transform 0.8s cubic-bezier(0.33, 1, 0.68, 1);
+    transform: translateY(24px);
+    transition: opacity .45s ease, transform .45s ease;
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
 }
 
-/* 进入视口：JS 添加 .is-visible 并打上 data-revealed="1" 后单向锁定显示。
-   !important 强制覆盖，确保已显示元素不会被任何隐藏规则（含内联 style）拉回，
-   杜绝"出现后又消失 / 回退"。值被锁定后不再变化，过渡自然不会再触发。 */
-.reveal.is-visible,
-.reveal[data-revealed="1"] {
-    opacity: 1 !important;
-    transform: none !important;
+/* 可见态：两种选择器等价，任一命中即显示 */
+.reveal-item[data-reveal-state="visible"],
+.reveal-item.is-reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
 }
 
-/* 系统开启"减少动态"：直接显示最终状态，不做位移与淡入，也不施加隐藏态 */
+/* 系统开启"减少动态"：直接显示、无位移、无过渡 */
 @media (prefers-reduced-motion: reduce) {
-    .reveal {
-        opacity: 1 !important;
-        transform: none !important;
+    .reveal-item[data-reveal-state] {
+        opacity: 1;
+        transform: none;
         transition: none;
     }
 }

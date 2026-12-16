@@ -1,179 +1,288 @@
 /**
- * 淡入上移（滚动进入视口时触发）——单向显现，永不回退
- * 渐进增强：隐藏态 .reveal 只由本脚本施加；脚本未执行或出错时内容保持可见。
+ * 全站唯一 Reveal 控制器（错峰淡入上移 / 双向显隐）
  *
- * 规则：
- *   1. 卡片只能由隐藏 → 显示一次，显示后 data-revealed="1" 永久锁定，离开视口绝不重新隐藏；
- *   2. 显示后立即 unobserve，不再重复触发；
- *   3. 幂等初始化：window.__revealInitDone 防止脚本重复注入时重复建观察器，
- *      window.__revealInit 可重复调用，扫描并观察新增节点；
- *   4. 错峰延迟封顶 Math.min(index * 60, 240)；
- *   5. 移动端 WebView 兜底：load / pageshow / visibilitychange / touchend / DOMContentLoaded
- *      后强制显示当前视口内未显示的卡片；
- *   6. 不用负 rootMargin；threshold 0.01，rootMargin 底部给正值提前触发；
- *   7. 不支持 IntersectionObserver 时直接全部显示；
- *   8. MutationObserver 持续捕获动态渲染 / 筛选 / 分页新增的节点。
+ * 全站只有这一套显隐引擎，统一管理所有页面的"错峰淡入上移"，
+ * 不再散落多个 IntersectionObserver 或 scroll/resize 监听。
+ *
+ * 核心行为：
+ *   1. 初始状态：完全不在视口（含缓冲）的元素为 hidden；首屏 / 已在
+ *      视口缓冲区的元素在加载完成后立即错峰显示，不长期空白。
+ *   2. 显示条件（快进入）：rect.top < vh * (1 + ENTER_BUFFER) 且
+ *      rect.bottom > -vh * ENTER_BUFFER；满足后进入 visible，按同批进入顺序
+ *      分配 --reveal-delay = min(index * STAGGER_STEP, STAGGER_MAX)；已 visible 不重播。
+ *   3. 隐藏条件（完全越过缓冲）：rect.bottom < -vh * EXIT_BUFFER 或
+ *      rect.top > vh * (1 + EXIT_BUFFER)；连续满足 HIDE_DEBOUNCE 才真正隐藏；
+ *      期间回到视口 / 缓冲立即取消隐藏。
+ *   4. 退场不加错峰：隐藏时 --reveal-delay 归零；进场动画播完后也把
+ *      --reveal-delay 清零，避免卡片的 :hover 过渡带上错峰延迟。
+ *   5. 全局唯一：单个 rAF 节流统一处理 scroll / resize / visualViewport。
+ *   6. 移动端：高度取 visualViewport.height || innerHeight；pageshow /
+ *      visibilitychange / touchend 后做一次位置校准；回弹滚动、地址栏伸缩
+ *      靠"隐藏防抖 + 迟滞带"保证已显示元素不立刻变透明。
+ *   7. 全站动态 DOM：暴露 window.__initReveal(root)，并用 MutationObserver
+ *      自动接管新增节点（筛选 / 分页 / 搜索 / 标签切换 / CMS 注入 / 路由切换）。
+ *   8. 兼容：无 requestAnimationFrame 直接全部显示；prefers-reduced-motion
+ *      无动画直接显隐；脚本异常时内容保持可见（隐藏态只由本脚本施加）。
+ *
+ * 统一标记：
+ *   class  reveal-item
+ *   data-reveal-state="hidden|visible"
+ *   class  is-reveal-visible
+ *   CSS 变量 --reveal-delay
  */
 
 (function () {
     "use strict";
 
-    // 防止脚本被重复注入（PJAX / 页面切换）时重复创建观察器
-    if (window.__revealInitDone) return;
-    window.__revealInitDone = true;
+    // 参与淡入上移的元素：区块 + 归档时间线卡片 + 项目卡片 + 相册卡片。
+    // .project-card / .album-card 由其父区块（.work / .page-block）整体淡入，进场时被去重跳过；
+    // 仅在父区块已可见后新插入（如筛选重建 / 相册异步补卡）时才独立错峰入场。
+    var SELECTOR = ".stack-strip, .work, .page-block:not(.timeline-block), .timeline-item:not(.skel-item), .project-card, .album-card";
 
-    // 参与淡入上移的元素：首页作品/技术栈区块、内页正文区块，以及归档时间线卡片
-    const REVEAL_SELECTOR = ".stack-strip, .work, .page-block:not(.timeline-block), .timeline-item:not(.skel-item)";
+    var CLASS_ITEM = "reveal-item";
+    var ATTR_STATE = "data-reveal-state";
+    var CLASS_VISIBLE = "is-reveal-visible";
+    var VAR_DELAY = "--reveal-delay";
 
-    // 进入视口最小可见比例（低阈值，避免移动端高卡片永远达不到）
-    const REVEAL_THRESHOLD = 0.01;
-    // 底部提前触发量（正值，不用负 rootMargin）
-    const ROOT_MARGIN = "0px 0px 10% 0px";
-    // 错峰：每张 60ms，封顶 240ms
-    const STAGGER_STEP = 60;
-    const STAGGER_MAX = 240;
+    // 进入缓冲：元素边缘进入该缓冲即开始错峰淡入（视口高度倍数）
+    var ENTER_BUFFER = 0.08;
+    // 退出缓冲：完全越过该缓冲才隐藏（比进入缓冲更宽，形成迟滞，避免反复闪烁）
+    var EXIT_BUFFER = 0.18;
+    var HIDE_DEBOUNCE = 150;   // 隐藏防抖（ms）
+    var STAGGER_STEP = 60;     // 同批错峰步进（ms）
+    var STAGGER_MAX = 240;     // 同批错峰上限（ms）
+    var DURATION_MS = 450;     // 进场 / 退场时长（与 CSS .reveal-item 的 .45s 一致）
 
-    const reduceMotion =
-        window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // 系统开启"减少动态"，或浏览器不支持 IntersectionObserver：不施加隐藏态，内容保持可见
-    if (reduceMotion || !("IntersectionObserver" in window)) {
-        // 仍暴露幂等入口，供动态渲染方调用（此时内容本就可见，无需处理）
-        window.__revealInit = function () {};
+    // 无 rAF：直接全部显示（渐进增强兜底）
+    if (typeof window.requestAnimationFrame !== "function") {
+        window.__initReveal = function () {};
         return;
     }
 
-    let observer = null;
-    let ready = false;
-    const pending = [];
+    var reduceMotion = !!(window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-    function isLocked(target) {
-        return target.getAttribute("data-revealed") === "1";
+    var started = false;
+    var ticking = false;
+    var els = [];
+    var elSet = new Set();
+    var hideTimers = new WeakMap();
+    var delayTimers = new WeakMap();
+
+    function viewportHeight() {
+        var vv = window.visualViewport;
+        return (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 0;
     }
 
-    function reveal(target) {
-        // 单向锁定：只从隐藏变为显示一次
-        if (isLocked(target)) return;
-
-        const index = parseInt(target.getAttribute("data-reveal-index") || "0", 10);
-        const delay = Math.min(index * STAGGER_STEP, STAGGER_MAX);
-
-        if (delay > 0) {
-            // 错峰：延迟过渡开始时间；播完即清除，避免影响卡片的 :hover 过渡
-            target.style.transitionDelay = delay + "ms";
-            window.setTimeout(function () {
-                target.style.transitionDelay = "";
-            }, delay + 900);
-        }
-
-        target.setAttribute("data-revealed", "1");
-        target.classList.add("is-visible");
+    function isRendered(el) {
+        // display:none（含 hidden 属性或祖先隐藏）时没有客户端矩形
+        return el.getClientRects().length > 0;
     }
 
-    function attach(target, index) {
-        // .reveal 类即"已登记"标记，避免重复处理；已锁定的元素也不再处理
-        if (!target || target.classList.contains("reveal")) return;
-        if (isLocked(target)) return;
+    function state(el) {
+        return el.getAttribute(ATTR_STATE);
+    }
 
-        target.classList.add("reveal"); // 施加隐藏态（此刻仍被加载层遮挡）
-        target.setAttribute("data-reveal-index", String(index)); // 错峰序号
-        if (ready && observer) {
-            observer.observe(target);
-        } else {
-            pending.push(target);
+    function setDelay(el, ms) {
+        el.style.setProperty(VAR_DELAY, ms + "ms");
+    }
+
+    function clearTimer(map, el) {
+        var t = map.get(el);
+        if (t) {
+            window.clearTimeout(t);
+            map.delete(el);
         }
     }
 
-    function scan() {
-        const nodes = document.querySelectorAll(REVEAL_SELECTOR);
-        Array.prototype.forEach.call(nodes, function (target, index) {
-            attach(target, index);
-        });
+    function setHidden(el) {
+        el.classList.add(CLASS_ITEM); // 施加隐藏态（.reveal-item 默认 opacity:0）
+        el.setAttribute(ATTR_STATE, "hidden");
+        el.classList.remove(CLASS_VISIBLE);
+        setDelay(el, 0);
     }
 
-    // 进入视口 → 单向显现并立即停止观察；离开视口不做任何回退
-    try {
-        observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (!entry.isIntersecting) return;
-                reveal(entry.target);
-                observer.unobserve(entry.target);
-            });
-        }, { threshold: REVEAL_THRESHOLD, rootMargin: ROOT_MARGIN });
-    } catch (error) {
-        // 观察器构造失败：放弃动画，内容保持可见
-        return;
+    // 是否被尚未显现的父区块整体淡入（去重，避免父子双层动画叠加）
+    function hasHiddenRevealAncestor(el) {
+        var p = el.parentElement;
+        while (p) {
+            if (p.getAttribute(ATTR_STATE) === "hidden") return true;
+            p = p.parentElement;
+        }
+        return false;
     }
 
-    // 先给已存在的区块施加隐藏态，避免加载层消失瞬间先"闪"出最终画面
-    scan();
-
-    // 捕获动态渲染进 #pageBody / #workGrid 等容器的区块（合并高频变更）
-    let scanTimer = 0;
-    const mutation = new MutationObserver(function () {
-        if (scanTimer) return;
-        scanTimer = window.setTimeout(function () {
-            scanTimer = 0;
-            scan();
-        }, 50);
-    });
-    mutation.observe(document.body, { childList: true, subtree: true });
-
-    // 强制显示当前视口内尚未显现的卡片（移动端 WebView 兜底）
-    function forceRevealInView() {
-        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-        if (!vh) return;
-
-        const nodes = document.querySelectorAll(REVEAL_SELECTOR);
-        Array.prototype.forEach.call(nodes, function (target) {
-            if (isLocked(target)) return;
-            if (!target.classList.contains("reveal")) return;
-            const rect = target.getBoundingClientRect();
-            // 顶部已进入视口、底部尚未完全滚出，即视为当前可见
-            if (rect.top < vh && rect.bottom > 0) {
-                reveal(target);
-                observer.unobserve(target);
+    function prune() {
+        if (!els.length) return;
+        var kept = [];
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            if (el.isConnected !== false) {
+                kept.push(el);
+            } else {
+                elSet.delete(el);
+                clearTimer(hideTimers, el);
+                clearTimer(delayTimers, el);
             }
+        }
+        els = kept;
+    }
+
+    function register(root) {
+        prune();
+        var nodes = (root || document).querySelectorAll(SELECTOR);
+        Array.prototype.forEach.call(nodes, function (el) {
+            if (elSet.has(el)) return;
+            if (hasHiddenRevealAncestor(el)) return; // 父区块整体淡入，子卡片不单独接管
+            elSet.add(el);
+            els.push(el);
+            setHidden(el); // 初始隐藏态（只定终值，不播动画）
         });
     }
 
-    // 加载层结束后放行观察，并立即放行视口内的元素
-    function start() {
-        if (ready) return; // 幂等：防止被多次调用重复观察
-        ready = true;
-        pending.forEach(function (target) {
-            observer.observe(target);
-        });
-        pending.length = 0;
-        scan();
-        forceRevealInView();
+    function show(el, delayMs) {
+        clearTimer(hideTimers, el); // 进入缓冲，取消任何未触发的隐藏
+        clearTimer(delayTimers, el);
+        if (!reduceMotion) {
+            setDelay(el, delayMs);
+            // 进场动画播完后把 --reveal-delay 清零，避免卡片 :hover 的过渡带上错峰延迟
+            delayTimers.set(el, window.setTimeout(function () {
+                delayTimers.delete(el);
+                setDelay(el, 0);
+            }, DURATION_MS + delayMs + 100));
+        }
+        el.setAttribute(ATTR_STATE, "visible");
+        el.classList.add(CLASS_VISIBLE);
     }
 
-    // 幂等、可重复调用的初始化入口：动态渲染 / 筛选 / 分页后调用，确保新节点被观察
-    window.__revealInit = function () {
-        scan();
-        if (ready) forceRevealInView();
+    function hide(el) {
+        clearTimer(hideTimers, el);
+        clearTimer(delayTimers, el);
+        if (!reduceMotion) {
+            setDelay(el, 0); // 退场不加错峰
+        }
+        el.classList.remove(CLASS_VISIBLE);
+        el.setAttribute(ATTR_STATE, "hidden");
+    }
+
+    function scheduleHide(el) {
+        if (hideTimers.has(el)) return;
+        hideTimers.set(el, window.setTimeout(function () {
+            hideTimers.delete(el);
+            // 再次确认仍完全越界才真正隐藏
+            var rect = el.getBoundingClientRect();
+            var h = viewportHeight();
+            if (rect.bottom < -h * EXIT_BUFFER || rect.top > h * (1 + EXIT_BUFFER)) {
+                hide(el);
+            }
+        }, HIDE_DEBOUNCE));
+    }
+
+    function update() {
+        ticking = false;
+        if (!started) return;
+
+        var h = viewportHeight();
+        if (!h) return;
+
+        var entering = [];
+
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            if (!isRendered(el)) continue; // display:none：既不显示也不隐藏
+
+            var rect = el.getBoundingClientRect();
+            var st = state(el);
+
+            if (st === "visible") {
+                var out = rect.bottom < -h * EXIT_BUFFER || rect.top > h * (1 + EXIT_BUFFER);
+                if (out) {
+                    scheduleHide(el);
+                } else {
+                    clearTimer(hideTimers, el);
+                }
+            } else {
+                var inView = rect.top < h * (1 + ENTER_BUFFER) && rect.bottom > -h * ENTER_BUFFER;
+                if (inView) {
+                    entering.push(el);
+                } else {
+                    clearTimer(hideTimers, el);
+                }
+            }
+        }
+
+        // 同批进入：按进入顺序分配错峰，封顶
+        for (var k = 0; k < entering.length; k++) {
+            show(entering[k], Math.min(k * STAGGER_STEP, STAGGER_MAX));
+        }
+    }
+
+    function scheduleUpdate() {
+        if (ticking || !started) return;
+        ticking = true;
+        window.requestAnimationFrame(update);
+    }
+
+    function bindEvents() {
+        window.addEventListener("scroll", scheduleUpdate, { passive: true });
+        window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+        var vv = window.visualViewport;
+        if (vv) {
+            vv.addEventListener("scroll", scheduleUpdate, { passive: true });
+            vv.addEventListener("resize", scheduleUpdate, { passive: true });
+        }
+
+        document.addEventListener("touchend", scheduleUpdate, { passive: true });
+        window.addEventListener("pageshow", scheduleUpdate);
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") scheduleUpdate();
+        });
+    }
+
+    function bindMutation() {
+        var observer = new MutationObserver(function (mutations) {
+            var dirty = false;
+            for (var i = 0; i < mutations.length; i++) {
+                var m = mutations[i];
+                if ((m.type === "childList" && m.addedNodes.length) || m.type === "attributes") {
+                    dirty = true;
+                    break;
+                }
+            }
+            if (!dirty) return;
+            register(document); // 新节点先登记隐藏态，再统一校准
+            scheduleUpdate();
+        });
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["hidden", "class"]
+        });
+    }
+
+    function begin() {
+        if (started) return;
+        started = true;
+        register(document);
+        scheduleUpdate();
+    }
+
+    // 对外 API：动态渲染 / 筛选 / 分页 / 路由切换后调用，重新接管 root 下的新元素
+    window.__initReveal = function (root) {
+        register(root || document);
+        if (started) scheduleUpdate();
     };
 
-    // 移动端 WebView 兜底：多个时机检查视口内未显示卡片并强制显示
-    function bindFallbacks() {
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", forceRevealInView);
-        }
-        window.addEventListener("load", forceRevealInView);
-        window.addEventListener("pageshow", forceRevealInView);
-        document.addEventListener("visibilitychange", function () {
-            if (document.visibilityState === "visible") forceRevealInView();
-        });
-        document.addEventListener("touchend", forceRevealInView, { passive: true });
-    }
-
-    bindFallbacks();
+    // 初始登记（此刻加载层仍遮住画面，先施加隐藏态避免闪出最终画面）
+    register(document);
+    bindMutation();
+    bindEvents();
 
     if (typeof window.__pageLoaderOnFinish === "function") {
-        window.__pageLoaderOnFinish(start);
+        window.__pageLoaderOnFinish(begin);
     } else {
-        start();
+        begin();
     }
 })();
