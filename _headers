@@ -42,3 +42,8 @@
 /static/js/*
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: public, max-age=3600, must-revalidate
+
+# 后台脚本：每次回源校验，确保管理面板更新即时生效
+/admin/*.js
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: no-cache
