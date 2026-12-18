@@ -215,6 +215,7 @@
         meta.appendChild(el("span", "tag", "背景 " + (tree.background_type ? mapName(BACKGROUNDS, tree.background_type) : "无")));
         meta.appendChild(el("span", "tag", "祝福 " + (tree.ornament_count || 0)));
         meta.appendChild(el("span", "tag", "暗号 " + (tree.secret_code || "—")));
+        meta.appendChild(el("span", "tag", "密码 " + (tree.password_plaintext || "—")));
         meta.appendChild(el("span", "tree-card__time", formatDate(tree.created_at)));
         card.appendChild(meta);
 
