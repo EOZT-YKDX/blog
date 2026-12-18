@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <script>
+        // 仅允许通过 CMS 后台 iframe 嵌入访问；直接打开本页则跳转到 CMS 登录
+        if (window.top === window.self) {
+            window.location.replace("/admin/");
+        }
+    </script>
+    <title>圣诞树管理 · 夜の星</title>
+    <link rel="stylesheet" href="./christmas.css">
+</head>
+<body>
+    <header class="admin-bar">
+        <p class="admin-title">圣诞树管理</p>
+        <div class="admin-bar__actions">
+            <input type="search" id="searchInput" class="search-input" placeholder="搜索树名 / slug" autocomplete="off">
+            <button id="refreshBtn" class="admin-btn is-refresh" type="button">刷新</button>
+        </div>
+    </header>
+
+    <main class="admin-list" id="list" aria-live="polite"></main>
+
+    <p class="admin-status" id="status" role="status"></p>
+
+    <!-- 树详情 / 管理抽屉 -->
+    <div class="drawer-mask" id="drawerMask" hidden></div>
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="圣诞树详情" hidden>
+        <div class="drawer__body" id="drawerBody"></div>
+    </aside>
+
+    <!-- 操作结果提示 -->
+    <div class="toast" id="toast" role="alert" hidden></div>
+
+    <!-- 访问口令解锁层 -->
+    <div class="unlock-overlay" id="unlockOverlay">
+        <form class="unlock-box" id="unlockForm">
+            <p class="unlock-title">访问口令</p>
+            <p class="unlock-hint">请输入管理后台访问口令以继续</p>
+            <input type="password" id="unlockPassword" class="unlock-input" placeholder="访问口令" autocomplete="current-password">
+            <p class="unlock-error" id="unlockError"></p>
+            <button type="submit" class="admin-btn is-approve unlock-btn">解锁</button>
+        </form>
+    </div>
+
+    <script src="./christmas.js"></script>
+</body>
+</html>
