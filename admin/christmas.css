@@ -295,6 +295,15 @@ body {
     border-color: #3b82f6;
 }
 
+.field__input[readonly] {
+    color: #9aa0b0;
+    cursor: default;
+}
+
+.field__input[readonly]:focus {
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
 .field__select {
     appearance: none;
     cursor: pointer;

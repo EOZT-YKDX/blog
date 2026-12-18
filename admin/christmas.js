@@ -214,8 +214,6 @@
         meta.appendChild(el("span", "tag", "树顶 " + mapName(TOPPERS, tree.topper_type)));
         meta.appendChild(el("span", "tag", "背景 " + (tree.background_type ? mapName(BACKGROUNDS, tree.background_type) : "无")));
         meta.appendChild(el("span", "tag", "祝福 " + (tree.ornament_count || 0)));
-        meta.appendChild(el("span", "tag", "暗号 " + (tree.secret_code || "—")));
-        meta.appendChild(el("span", "tag", "密码 " + (tree.password_plaintext || "—")));
         meta.appendChild(el("span", "tree-card__time", formatDate(tree.created_at)));
         card.appendChild(meta);
 
@@ -361,11 +359,19 @@
         editSec.appendChild(actionButton("保存修改", "is-approve", function () { saveTree(tree.slug); }));
         drawerBody.appendChild(editSec);
 
-        // 分享
-        var shareSec = el("section", "drawer__section");
-        shareSec.appendChild(el("h3", "drawer__section-title", "分享"));
-        shareSec.appendChild(actionButton("复制分享链接", "is-muted", function () { copyShareLink(tree.slug); }));
-        drawerBody.appendChild(shareSec);
+        // 密钥（暗号 + 密码，只读展示，供管理员协助用户找回）
+        var keySec = el("section", "drawer__section");
+        keySec.appendChild(el("h3", "drawer__section-title", "密钥"));
+
+        var secretInput = buildTextInput("treeSecret", tree.secret_code);
+        secretInput.readOnly = true;
+        keySec.appendChild(fieldWrap("暗号", secretInput));
+
+        var passwordInput = buildTextInput("treePassword", tree.password_plaintext);
+        passwordInput.readOnly = true;
+        keySec.appendChild(fieldWrap("密码", passwordInput));
+
+        drawerBody.appendChild(keySec);
 
         // 祝福列表
         var ornaments = tree.ornaments || [];
