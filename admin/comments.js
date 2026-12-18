@@ -19,17 +19,17 @@
     var unlockInput = document.getElementById("unlockPassword");
     var unlockError = document.getElementById("unlockError");
 
-    // 会话内暂存访问口令（不落 localStorage，浏览器关闭即失效）
+    // 访问口令持久化暂存（localStorage，浏览器重开仍有效，免每次重复输入）
     var PASSWORD_KEY = "ykdx_admin_password";
 
     function getPassword() {
-        try { return sessionStorage.getItem(PASSWORD_KEY) || ""; } catch (e) { return ""; }
+        try { return localStorage.getItem(PASSWORD_KEY) || ""; } catch (e) { return ""; }
     }
     function setPassword(value) {
-        try { sessionStorage.setItem(PASSWORD_KEY, value); } catch (e) {}
+        try { localStorage.setItem(PASSWORD_KEY, value); } catch (e) {}
     }
     function clearPassword() {
-        try { sessionStorage.removeItem(PASSWORD_KEY); } catch (e) {}
+        try { localStorage.removeItem(PASSWORD_KEY); } catch (e) {}
     }
     function showUnlock() {
         unlockOverlay.classList.add("is-show");

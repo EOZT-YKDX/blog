@@ -100,17 +100,17 @@
     var unlockInput = document.getElementById("unlockPassword");
     var unlockError = document.getElementById("unlockError");
 
-    // 会话内暂存访问口令（不落 localStorage，浏览器关闭即失效）；与评论审核后台共用同一把
+    // 访问口令持久化暂存（localStorage，浏览器重开仍有效，免每次重复输入）；与评论审核后台共用同一把
     var PASSWORD_KEY = "ykdx_admin_password";
 
     function getPassword() {
-        try { return sessionStorage.getItem(PASSWORD_KEY) || ""; } catch (e) { return ""; }
+        try { return localStorage.getItem(PASSWORD_KEY) || ""; } catch (e) { return ""; }
     }
     function setPassword(value) {
-        try { sessionStorage.setItem(PASSWORD_KEY, value); } catch (e) {}
+        try { localStorage.setItem(PASSWORD_KEY, value); } catch (e) {}
     }
     function clearPassword() {
-        try { sessionStorage.removeItem(PASSWORD_KEY); } catch (e) {}
+        try { localStorage.removeItem(PASSWORD_KEY); } catch (e) {}
     }
     // 与代理中间件约定：所有请求带上访问口令
     function authHeaders() {
@@ -214,6 +214,7 @@
         meta.appendChild(el("span", "tag", "树顶 " + mapName(TOPPERS, tree.topper_type)));
         meta.appendChild(el("span", "tag", "背景 " + (tree.background_type ? mapName(BACKGROUNDS, tree.background_type) : "无")));
         meta.appendChild(el("span", "tag", "祝福 " + (tree.ornament_count || 0)));
+        meta.appendChild(el("span", "tag", "暗号 " + (tree.secret_code || "—")));
         meta.appendChild(el("span", "tree-card__time", formatDate(tree.created_at)));
         card.appendChild(meta);
 
