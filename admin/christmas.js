@@ -359,13 +359,9 @@
         editSec.appendChild(actionButton("保存修改", "is-approve", function () { saveTree(tree.slug); }));
         drawerBody.appendChild(editSec);
 
-        // 密钥（暗号 + 密码，只读展示，供管理员协助用户找回）
+        // 密钥（密码，只读展示，供管理员协助用户找回）
         var keySec = el("section", "drawer__section");
         keySec.appendChild(el("h3", "drawer__section-title", "密钥"));
-
-        var secretInput = buildTextInput("treeSecret", tree.secret_code);
-        secretInput.readOnly = true;
-        keySec.appendChild(fieldWrap("暗号", secretInput));
 
         var passwordInput = buildTextInput("treePassword", tree.password_plaintext);
         passwordInput.readOnly = true;
