@@ -1,24 +1,3 @@
-/* 首屏导语下方配图：与导语一致的行宽上限，图片自适应容器宽度，不溢出 */
-.page-hero-image {
-    /* 边距：与导语下沿拉开距离 */
-    margin-top: var(--space-32);
-
-    /* 大小：跟随导语行宽，超宽图片被容器收窄 */
-    max-width: 720px;
-}
-
-.page-hero-image img {
-    /* 布局：块级消除行内底部空隙 */
-    display: block;
-
-    /* 响应式缩放：宽度随容器收缩，高度按比例自适应，保证不变形、不溢出 */
-    max-width: 100%;
-    height: auto;
-
-    /* 装饰：与站点卡片一致的圆角 */
-    border-radius: var(--radius-md);
-}
-
 /* ========== 归档页：全局时间线（左右交替） ========== */
 
 /* 时间线容器：纵向排列年份节点与卡片，::before 为贯穿中央的轴线 */
@@ -267,6 +246,21 @@
     font-size: var(--text-row);
     line-height: 1.9;
     color: var(--color-text-muted);
+}
+
+/* 描述下方图片：占满卡片内容宽度，随卡片收缩自适应，保证不变形、不溢出 */
+.timeline-image {
+    display: block;
+
+    /* 与上方描述拉开间距（叠加 header 的 gap，视觉上更透气） */
+    margin-top: var(--space-8);
+
+    /* 响应式缩放：宽度随卡片收缩，高度按比例自适应 */
+    max-width: 100%;
+    height: auto;
+
+    /* 装饰：与卡片一致的圆角 */
+    border-radius: var(--radius-md);
 }
 
 /* ---------- 卡片正文：grid 折叠动画 ---------- */

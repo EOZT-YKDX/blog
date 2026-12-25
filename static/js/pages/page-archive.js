@@ -208,6 +208,15 @@
         header.appendChild(create("span", "timeline-date", record.date || ""));
         header.appendChild(create("p", "timeline-title", record.title || ""));
         header.appendChild(create("p", "timeline-desc", record.desc || ""));
+
+        // 描述下方图片：仅当条目配置了图片链接时渲染，未配置则不占位
+        if (record.image) {
+            const image = create("img", "timeline-image");
+            image.src = record.image;
+            image.alt = record.title || "归档配图";
+            header.appendChild(image);
+        }
+
         card.appendChild(header);
 
         // 正文：grid 折叠容器（0fr/1fr 过渡）> 内容层（overflow 裁剪）
@@ -499,24 +508,6 @@
         });
     }
 
-    // 首屏导语下方配图：图片链接为空时不显示，有链接时写入 <img> 并显示容器
-    function renderHeroImage(archive) {
-        const box = document.getElementById("pageHeroImage");
-        const img = document.getElementById("pageHeroImg");
-        if (!box || !img) return;
-
-        const src = typeof archive.image === "string" ? archive.image.trim() : "";
-        if (!src) {
-            box.hidden = true;
-            img.removeAttribute("src");
-            return;
-        }
-
-        img.src = src;
-        img.alt = "归档页配图";
-        box.hidden = false;
-    }
-
     // 归档页入口：自己 fetch 归档数据，渲染前显示骨架时间线
     App.register("archive", function renderArchive() {
         if (!App.pageBody) return;
@@ -537,7 +528,6 @@
                 }
 
                 App.renderHead(archive);
-                renderHeroImage(archive);
                 renderTimeline(items);
             })
             .catch(function () {
