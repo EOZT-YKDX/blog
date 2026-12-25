@@ -288,6 +288,10 @@ singletons:
           - label: "导语"
             name: lead
             widget: string
+          - label: "导语下方图片（可选，图片链接）"
+            name: image
+            widget: string
+            required: false
           # 批注 3：去掉“按日期自动降序”的冗余提示，仅保留「归档条目」
           - label: "归档条目"
             name: items
